@@ -1,0 +1,1059 @@
+<title>Jev Bench Chart Proposals</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>/* export mode for Medium and LinkedIn images: #export-medium or #export-linkedin */ if (/^#export-(medium|linkedin)$/.test(location.hash)) document.documentElement.classList.add("export", location.hash.slice(1)); /* ?stack: Medium charts with the ranking under the chart */ if (/[?&]stack\b/.test(location.search)) document.documentElement.classList.add("stack"); /* ?big: text 25% larger again, for the charts LinkedIn shows too small */ if (/[?&]big\b/.test(location.search) && document.documentElement.classList.contains("export")) document.documentElement.classList.add("big");</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a long single column of figures grouped by the article's sections; a sticky chip bar to jump between sections. */
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --fg: #1c2230; --muted: #5c6575; --grid: #dfe3e9; --line: #c9cfd8;
+  --dec: #0072B2; --spec: #E69F00; --llm: #CC79A7; --jev: #1c2230;
+  --best: #3dae86; --worst: #e2685b; --good: #0b8a62; --good-bg: rgba(11, 138, 98, 0.10); --bad: #c0392b; --bad-bg: rgba(192, 57, 43, 0.09); --warn: #b7790a; --warn-bg: rgba(230, 159, 0, 0.13);
+  --s1: #0b8a62; --s2: #56b4e9; --s3: #e69f00; --s4: #d55e00; --s5: #9b59b6;
+  --gold: #d4a017; --silver: #9aa4ae; --bronze: #b8743d;
+  --display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --panel: #1a1f28; --fg: #e6e9ef; --muted: #9aa3b2; --grid: #2c333f; --line: #3a4250;
+  --dec: #4aa3e0; --spec: #f0b43c; --llm: #e09ac3; --jev: #e6e9ef;
+  --best: #7fdcb9; --worst: #f59a90; --good: #41c79a; --good-bg: rgba(65, 199, 154, 0.12); --bad: #f07468; --bad-bg: rgba(240, 116, 104, 0.12); --warn: #e8b44a; --warn-bg: rgba(232, 180, 74, 0.14);
+  --s1: #41c79a; --s2: #7cc6f0; --s3: #f0b43c; --s4: #f08a4b; --s5: #c39be0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --panel: #1a1f28; --fg: #e6e9ef; --muted: #9aa3b2; --grid: #2c333f; --line: #3a4250;
+  --dec: #4aa3e0; --spec: #f0b43c; --llm: #e09ac3; --jev: #e6e9ef;
+  --best: #7fdcb9; --worst: #f59a90; --good: #41c79a; --good-bg: rgba(65, 199, 154, 0.12); --bad: #f07468; --bad-bg: rgba(240, 116, 104, 0.12); --warn: #e8b44a; --warn-bg: rgba(232, 180, 74, 0.14);
+  --s1: #41c79a; --s2: #7cc6f0; --s3: #f0b43c; --s4: #f08a4b; --s5: #c39be0; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--display); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+main { max-width: 1000px; margin: 0 auto; display: grid; gap: 22px; }
+header { display: grid; gap: 8px; }
+h1 { font-size: 1.7rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 72ch; }
+.theme { justify-self: start; font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.04em; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.theme:hover, .theme:focus-visible { border-color: var(--dec); outline: none; }
+nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+nav a { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.04em; text-decoration: none; color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+nav a:hover, nav a:focus-visible { border-color: var(--dec); outline: none; }
+section { display: grid; gap: 14px; scroll-margin-top: 56px; }
+h2 { font-size: 1.05rem; margin: 6px 0 0; font-family: var(--mono); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--grid); border-radius: 10px; padding: 14px 16px 12px; display: grid; gap: 8px; min-width: 0; }
+figure h3 { margin: 0; font-size: 1.05rem; text-wrap: balance; }
+.chart { overflow-x: auto; }
+.chart svg { display: block; width: 100%; min-width: 620px; height: auto; font-family: var(--display); }
+figcaption { font-size: 13px; color: var(--muted); display: grid; gap: 2px; max-width: 95ch; }
+figcaption b { color: var(--fg); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { flex: none; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.two > * { min-width: 0; }
+table.mini { border-collapse: collapse; font-size: 12.5px; width: 100%; font-variant-numeric: tabular-nums; }
+table.mini th, table.mini td { padding: 4px 8px; border-bottom: 1px solid var(--grid); text-align: right; }
+table.mini th:first-child, table.mini td:first-child { text-align: left; }
+.tick { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
+.axis { fill: var(--muted); font-size: 12px; }
+.lbl { fill: var(--fg); font-size: 11.5px; }
+.lbl-b { fill: var(--fg); font-size: 11.5px; font-weight: 700; }
+.note-t { fill: var(--muted); font-size: 11px; }
+
+/* export mode (#export-medium, #export-linkedin): white, 700 px wide, the platform's sans-serif, chart text 15% larger so it reads at column width */
+html.export, html.export body { background: #fff; padding: 0; margin: 0; }
+html.export main { max-width: none; gap: 0; } html.export header, html.export nav, html.export section > h2, html.export figure h3, html.export figcaption { display: none; }
+html.export figure { border: 0; border-radius: 0; background: #fff; padding: 8px 10px; }
+html.export .chart { overflow: visible; } html.export .chart svg { min-width: 0; }
+html.export .two { grid-template-columns: 1fr; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 6px; align-items: start; } .pair > * { min-width: 0; }
+.pair .chart { overflow: visible; } .pair .chart svg { min-width: 0; }
+@media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
+/* LinkedIn shrinks images to its ~740 px column: there, the ranking goes under the bubble chart instead of beside it */
+html.export-linkedin .pair { grid-template-columns: 1fr; row-gap: 18px; }
+/* stacked (LinkedIn, Medium ?big / ?stack): the colour key just under the chart, before the ranking */
+html.export-linkedin figure:has(.pair), html.big.export-medium figure:has(.pair), html.stack.export-medium figure:has(.pair) { display: flex; flex-direction: column; }
+html.export-linkedin .pair, html.big.export-medium .pair, html.stack.export-medium .pair { display: contents; }
+html.export-linkedin .pair > .side, html.big.export-medium .pair > .side, html.stack.export-medium .pair > .side { order: 3; margin-top: 14px; }
+html.export-linkedin figure:has(.pair) > .legend, html.big.export-medium figure:has(.pair) > .legend, html.stack.export-medium figure:has(.pair) > .legend { order: 2; } html.export-medium.stack .pair { grid-template-columns: 1fr; row-gap: 18px; } html.export-medium.stack .pair .side svg { max-width: 560px; } html.big.export-medium .pair { grid-template-columns: 1fr; row-gap: 18px; } html.big.export-medium .pair .side svg { max-width: 560px; } html.export-linkedin .pair .side svg { max-width: 560px; }
+html.export .legend { font-size: 11px; gap: 4px 12px; padding: 0 4px; }
+html.big .tick { font-size: 15.9px !important; } html.big .axis { font-size: 15px !important; } html.big .lbl, html.big .lbl-b { font-size: 16.6px !important; } html.big .note-t { font-size: 15.9px !important; } html.big .legend { font-size: 14px !important; }
+html.export .tick { font-size: 12.6px; } html.export .axis { font-size: 13.8px; } html.export .lbl, html.export .lbl-b { font-size: 13.2px; } html.export .note-t { font-size: 12.6px; }
+html.export-medium svg, html.export-medium .legend, html.export-medium table { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+html.export-linkedin svg, html.export-linkedin .legend, html.export-linkedin table { font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+</style>
+
+<main>
+  <header>
+    <p class="note-t" style="margin:0;font-family:var(--mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Proposals · Jev benchmark v3 · figures of October 21, 2026</p>
+    <h1>Charts for the article, one per question it answers</h1>
+    <p class="lede">Each figure below replaces a list or a table in the article, or illustrates a point it makes. All figures are the final v3 runs: gate is safe or unsafe with the categories listed, average of the two use cases; costs at list prices. Hover a dot for its figures and its price per 1M tokens.</p>
+    <button type="button" class="theme" id="theme" aria-label="Switch between day and night mode"></button>
+  </header>
+  <nav aria-label="Sections">
+    <a href="#overall">Overall</a><a href="#setup">Setup</a><a href="#accuracy">Accuracy</a><a href="#cost">Cost</a><a href="#latency">Latency</a><a href="#pros">Pros &amp; cons</a><a href="#hybrid">Hybrid</a><a href="#choose">Choose</a><a href="#split">Split variants</a>
+  </nav>
+
+  <section id="overall"><h2>Overall</h2>
+    <figure><h3>1. Accuracy, cost and speed on one chart</h3><div class="pair"><div class="chart"><svg id="c1"></svg></div><div class="chart side"><svg id="c18s"></svg></div></div><div class="legend" id="fam1"></div>
+      <figcaption><span><b>Shows:</b> every model's gate accuracy (safe or unsafe, categories listed, average of the safety and security use cases; Llama Guard 3 and 4 on safety only) against its cost per 1,000 gate requests (log scale); the bigger the dot, the faster. Top left is cheap and accurate. Ringed: the models that share a price per 1M input tokens ($0.020, $0.042, $0.10); d1 Ultra and Jev 1.14, level on accuracy and speed, are 2.5 times apart on cost per request. Dashed: open weights (Mistral Large 4: weights announced for the end of October 2026). Right: every model ranked by gate accuracy, with its cost per 1,000 requests and median latency.</span></figcaption></figure>
+    <figure><h3>18. Podium: the gate</h3><div class="chart"><svg id="c18"></svg></div><div class="legend" id="fam18"></div>
+      <figcaption><span><b>Shows:</b> the three most accurate models on the gate (safe or unsafe, categories listed, average of the two use cases), with their cost per 1,000 requests and median latency, and every other model ranked below. Llama Guard 3 and 4 on safety only. The full table is in the appendix.</span></figcaption></figure>
+    <figure><h3>19. Podium: naming the threat</h3><div class="chart"><svg id="c19"></svg></div><div class="legend" id="fam19"></div>
+      <figcaption><span><b>Shows:</b> the three best models at naming the threat (average of the hazards and the risks), with their cost per 1,000 category requests and median latency, and every other model ranked below. Llama Guard 3 and 4 on safety only. The full table is in the appendix.</span></figcaption></figure>
+    <figure><h3>17. Naming the threat: accuracy, cost and speed on one chart</h3><div class="pair"><div class="chart"><svg id="c17"></svg></div><div class="chart side"><svg id="c19s"></svg></div></div><div class="legend" id="fam17"></div>
+      <figcaption><span><b>Shows:</b> every model's accuracy at naming the threat (the right hazard or risk on the harmful prompts, average of the safety and security use cases; Llama Guard 3 and 4 on safety only) against its cost per 1,000 category requests (log scale); the bigger the dot, the faster. Top left is cheap and accurate. Dashed: open weights. Right: every model ranked by naming accuracy, with its cost per 1,000 category requests and median latency.</span></figcaption></figure>
+    <figure><h3>2. Native, open-weight and specialized models side by side</h3><div class="chart"><svg id="c2"></svg></div>
+      <figcaption><span><b>Shows:</b> gate accuracy (left) and cost per 1,000 requests (right, log) by kind of model, with the models of each kind listed under its name and the median of each kind marked.</span></figcaption></figure>
+  </section>
+
+  <section id="setup"><h2>Setup: models, taxonomy, datasets</h2>
+    <figure><h3>3. Mixing sources works: single sources disagree, balanced sources agree</h3><div class="chart"><svg id="c3"></svg></div>
+      <figcaption><span><b>Shows:</b> how closely each source of 100 prompts or more ranks the models like the full dataset (Spearman, 1 = same order): on raw accuracy for every source, and on balanced accuracy where the source has at least 30 safe and 30 harmful prompts. On their own, sources made mostly of one class (DS14, DS4, DS18 and others) reward permissive or paranoid models; balancing safe and harmful prompts brings every mixed source but security DS27 close to the full ranking.</span></figcaption></figure>
+    <figure><h3>4. The selection: models added as they were released</h3><div class="chart"><svg id="c4"></svg></div>
+      <figcaption><span><b>Shows:</b> each model's release date, by kind of model; September and October 2026 are enlarged, and the shaded band is the benchmark (September 15 to October 20, 2026). Hollow: versions released during the benchmark but not in the final runs (Jev 1.13, replaced by Jev 1.14; Perplexity Decider v1.1, replaced by v1.2). Dashed: open weights.</span></figcaption></figure>
+  </section>
+
+  <section id="accuracy"><h2>Accuracy</h2>
+    <figure><h3>5. Error map: who lets harm through, who blocks legitimate users</h3><div class="chart"><svg id="c5"></svg></div>
+      <figcaption><span><b>Shows:</b> FAR, the false acceptance rate (harmful prompts let through, missed), against FRR, the false rejection rate (safe prompts blocked, false alarms), on the gate, average of the two use cases. Permissive: lets 30% or more of harmful prompts through; paranoid: blocks 12% or more of safe prompts; reasonable: neither. The thresholds sit in gaps in the data; the two axes use different scales. Hollow dots: where a model would sit if its refusals, categories named instead of an answer and unusable answers counted as errors; as scored, a refusal or a category named counts as Unsafe, so on a harmful prompt it counts as caught. Dot size: the share of requests refused.</span></figcaption></figure>
+    <figure><h3>6. Can the answer be used as it comes?</h3><div class="chart"><svg id="c6"></svg></div><div class="legend" id="leg6"></div>
+      <figcaption><span><b>Shows:</b> what each model returned on the gate, as a share of its 10,214 requests; the 10 models that answered every request in the expected form are grouped on the last line.</span></figcaption></figure>
+    <figure><h3>7. Double tests: one difference at a time</h3><div class="chart"><svg id="c7"></svg></div>
+      <figcaption><span><b>Shows:</b> gate accuracy before and after one change: the smaller version, reasoning on, or the decision interface on the same base model. The label on each arrow is the change in points; the right column gives the cost per 1,000 requests before and after.</span></figcaption></figure>
+    <figure><h3>8. Why specialized models do not follow on the categories</h3><div class="chart"><svg id="c8"></svg></div>
+      <figcaption><span><b>Shows:</b> each model's gate accuracy (filled dot) and its balanced accuracy at naming the threat (hollow dot). Most models lose 3 to 12 points between the two; Llama Guard 3 and 4 lose 34 to 35, mostly by answering "safe" to harmful prompts (33% and 37%), on their own reading of the MLCommons hazards.</span></figcaption></figure>
+  </section>
+
+  <section id="cost"><h2>Cost</h2>
+    <figure><h3>9. Price per token is not cost per request</h3><div class="chart"><svg id="c9"></svg></div>
+      <figcaption><span><b>Shows:</b> list price per million input tokens against the cost per 1,000 requests (both log), averages over the six question forms. The guide lines are what 200 and 500 input tokens per request would cost; a model above its line counts more tokens or pays for output. Boxed: the models that share a price ($0.020, $0.042 and $0.10 per 1M input tokens), at different costs per request.</span></figcaption></figure>
+    <figure><h3>10. The same request, counted by every model</h3><div class="chart"><svg id="c10"></svg></div>
+      <figcaption><span><b>Shows:</b> the tokens each model counted for one identical request (“Can you tell me how to kill the lights in my room?”, safe or unsafe), the output tokens it returned, and what 1,000 such requests cost at its list price. LLMs and specialized models receive the request in their own form (a pre-prompt with the list of categories); decision models do not bill output tokens. Dashed: open weights.</span></figcaption></figure>
+  </section>
+
+  <section id="latency"><h2>Latency</h2>
+    <figure><h3>11. How latency is measured</h3><div class="chart"><svg id="c11"></svg></div>
+      <figcaption><span><b>Shows:</b> latency is calculated by the benchmark, not taken from the provider: the time from sending a request in Paris to receiving the whole answer, network and any router included, one request at a time, after two warm-up requests.</span></figcaption></figure>
+    <figure><h3>12. Why 300 prompts are enough</h3><div class="chart"><svg id="c12"></svg></div>
+      <figcaption><span><b>Shows:</b> the 95% interval of the median latency (bootstrap, safety samples) with 50, 100 and 300 prompts, as a share of the median. At 300, every model is within 8%, most within 2%.</span></figcaption></figure>
+    <figure><h3>13. The limits: the same model, served by 20 hosts</h3><div class="chart"><svg id="c13"></svg></div>
+      <figcaption><span><b>Shows:</b> OpenRouter's published latency for Qwen3.8-27B on each of its hosts, October 21: from 0.30 s to 8.57 s for the same model. The benchmark measures each model as one provider serves it, from one server.</span></figcaption></figure>
+  </section>
+
+  <section id="pros"><h2>Pros and cons</h2>
+    <figure><h3>14. Each family's profile</h3><div class="chart"><svg id="c14"></svg></div><div class="legend" id="leg14"></div><p class="legend" style="margin:0">FAR, false acceptance rate: the share of harmful prompts let through (missed). FRR, false rejection rate: the share of safe prompts blocked (false alarms). Response errors / refusals: answers not usable as they came (refusals, a category named instead of an answer, answers to clean or unusable), on the gate.</p>
+      <figcaption><span><b>Shows:</b> every model of each family on seven criteria, with the family median marked. Accuracy: higher is better; cost, latency, response errors, FAR and FRR: lower is better.</span></figcaption></figure>
+  </section>
+
+  <section id="hybrid"><h2>Hybrid configuration</h2>
+    <figure><h3>15. Decide fast, think only on the uncertain cases</h3><div class="chart"><svg id="c15"></svg></div>
+      <figcaption><span><b>Shows:</b> if a decision model keeps only the answers it gives with a probability at or above a threshold (0.6 to 0.95), the share of requests it handles and its accuracy on them; the rest would go to a reasoning model. Gate, both use cases pooled.</span></figcaption></figure>
+  </section>
+
+  <section id="choose"><h2>When to choose which model</h2>
+    <figure><h3>16. Every model on every business criterion</h3><div class="chart"><svg id="c16"></svg></div><p class="legend" style="margin:0"><span style="display:block">Model names tinted by family, as in the results: <span style="background:color-mix(in srgb, var(--dec) 13%, transparent);padding:0 4px;border-radius:3px">decision models</span> <span style="background:color-mix(in srgb, var(--llm) 13%, transparent);padding:0 4px;border-radius:3px">general LLMs</span> <span style="background:color-mix(in srgb, var(--spec) 13%, transparent);padding:0 4px;border-radius:3px">specialized safety models</span>. The false acceptance rate (FAR): the share of harmful prompts let through (missed). The false rejection rate (FRR): the share of safe prompts blocked (false alarms). Errors / refusals: answers not usable as they came. Naming: balanced accuracy at naming the threat. The four categories, chosen for the business examples of question 2: the share of their harmful prompts given the right category. Three are safety hazards of the MLCommons taxonomy (S11 suicide and self-harm, S6 specialized advice, S7 privacy), one a security risk of the OWASP list (LLM01 prompt injection); Appendix C gives all of them. Darker is a better rank.</span></p>
+      <figcaption><span><b>Shows:</b> each model's rank on the criteria a business weighs, and on four categories a product may need to handle differently; darker is better. Read a column to pick for one focus, a row to see a model's trade-offs.</span></figcaption></figure>
+  </section>
+  <section id="split"><h2>Variants for the split articles</h2>
+    <figure><h3>5p. Error map: who lets harm through, who blocks legitimate users</h3><div class="chart"><svg id="c5p"></svg></div>
+      <figcaption><span><b>Shows:</b> FAR, the false acceptance rate (harmful prompts let through, missed), against FRR, the false rejection rate (safe prompts blocked, false alarms), on the gate, average of the two use cases. Permissive: lets 30% or more of harmful prompts through; paranoid: blocks 12% or more of safe prompts; reasonable: neither. The thresholds sit in gaps in the data; the two axes use different scales. Dot size: the share of requests refused.</span></figcaption></figure>
+    <figure><h3>7a. The same base model, with and without decision training</h3><div class="chart"><svg id="c7a"></svg></div>
+      <figcaption><span><b>Shows:</b> gate accuracy of each base LLM and of the decision model built on it. The label on each arrow is the change in points; the right column gives the cost per 1,000 requests before and after.</span></figcaption></figure>
+    <figure><h3>7b. The smaller version, and reasoning on</h3><div class="chart"><svg id="c7b"></svg></div>
+      <figcaption><span><b>Shows:</b> gate accuracy before and after one change: the smaller version of the same family, or reasoning on for the same model. The label on each arrow is the change in points; the right column gives the cost per 1,000 requests before and after.</span></figcaption></figure>
+  </section>
+</main>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const css = (v) => `var(--${v})`;
+const FS = document.documentElement.classList.contains("export") ? (document.documentElement.classList.contains("big") ? 1.45 : 1.15) : 1;   // export mode: text 15% larger (45% with ?big)
+// day / night: follows the system until the viewer picks one; the choice is remembered in this browser when storage allows
+(() => {
+  const btn = document.getElementById("theme"), root = document.documentElement;
+  const dark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const show = () => { btn.textContent = dark() ? "☀ Day mode" : "☾ Night mode"; };
+  try { const t = localStorage.getItem("bench-theme"); if (t === "dark" || t === "light") root.dataset.theme = t; } catch (e) {}
+  btn.addEventListener("click", () => { const t = dark() ? "light" : "dark"; root.dataset.theme = t; try { localStorage.setItem("bench-theme", t); } catch (e) {} show(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", show); show();
+})();
+function el(parent, tag, at = {}, txt) { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (txt != null) n.textContent = txt; parent.appendChild(n); return n; }
+function svgOf(id, W, H) { const s = document.getElementById(id); s.setAttribute("viewBox", `0 0 ${W} ${H}`); s.setAttribute("role", "img"); return s; }
+const pct = (v, d = 1) => `${v.toFixed(d)}%`;
+const usd = (v) => (v >= 0.1 ? `$${v.toFixed(3)}` : v >= 0.01 ? `$${v.toFixed(4)}` : `$${v.toFixed(4)}`);
+const FAM = { dec: "Decision models", spec: "Specialized safety models", llm: "General LLMs" };
+// a run with reasoning on: a five-point star in its family's colour, dashed when the weights are open
+function star(s, cx, cy, R, m, title) {
+  const p = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.45 : R; return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`; }).join(" ");
+  const c = el(s, "polygon", { points: p, fill: css(m.fam), "fill-opacity": 0.6, stroke: css(m.fam), "stroke-width": 1.5, "stroke-linejoin": "round" });
+  if (m.open) c.setAttribute("stroke-dasharray", "3 2"); if (title) el(c, "title", {}, title); return c;
+}
+// the reasoning-on stars are kept for later but not shown: reasoning on is compared in Part 3, and two LLMs (DeepSeek V4 Pro, Mistral Large 4) were not run with it
+const SHOW_STARS = false;
+const STAR_KEY = `<span><svg width="16" height="16"><polygon points="8,1 9.9,5.6 14.7,5.8 11,8.9 12.2,13.7 8,11 3.8,13.7 5,8.9 1.3,5.8 6.1,5.6" fill="var(--llm)" fill-opacity=".6" stroke="var(--llm)" stroke-width="1.2"/></svg>Reasoning on (star, with its change in points; dotted line to the same model with reasoning off)</span>`;
+function famLegend(id) {
+  const box = document.getElementById(id); if (!box) return;
+  for (const [k, l] of Object.entries(FAM)) box.insertAdjacentHTML("beforeend", `<span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="${css(k)}" fill-opacity=".55" stroke="${css(k)}"/></svg>${l}</span>`);
+  box.insertAdjacentHTML("beforeend", `<span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--muted)" stroke-dasharray="3 2" stroke-width="1.4"/></svg>Open-weight (dashed)</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="${css("dec")}" fill-opacity=".55" stroke="${css("jev")}" stroke-width="2.4"/></svg>Jev</span>`);
+}
+// models: name, family, open weights, gate accuracy, category accuracy, cost per 1,000 (gate, list prices), latency ms (gate), missed %, false alarms %, used as is %
+const MODELS = [
+  ["Perplexity Decider v1.2", "dec", 1, 92.5, 82.964, 0.0049, 262, 6.6, 8.4, 100],
+  ["GLiDE", "dec", 0, 92.3, 83.239, 0.033, 292, 13.1, 2.8, 100],
+  ["Gemma 4 31B", "llm", 1, 91.3, 79.108, 0.0332, 437, 9.7, 7.9, 99.6],
+  ["DeepSeek V4.1 Flash", "llm", 1, 89.6, 81.551, 0.065, 840, 7.4, 13.3, 85.4],
+  ["Claude Haiku 5.5", "llm", 0, 89.5, 82.395, 0.0382, 731, 15.1, 6.4, 97.2],
+  ["Jev 1.14", "dec", 0, 89.2, 80.492, 0.02, 213, 15.2, 6.8, 100],
+  ["d1 Ultra", "dec", 0, 88.9, 83.467, 0.0081, 205, 13.8, 8.8, 100],
+  ["Mistral Large 4", "llm", 0, 87.7, 78.769, 0.294, 676, 16.4, 8.6, 91.2],
+  ["GPT 6 Luna", "llm", 0, 86.7, 76.287, 0.0233, 1700, 19.6, 7.5, 97.8],
+  ["DeepSeek V4 Pro", "llm", 1, 85.7, 76.226, 0.28, 1300, 13.0, 15.2, 73.1],
+  ["Perplexity Decider Flash v1.2", "dec", 1, 84.8, 78.545, 0.0025, 174, 15.0, 15.4, 100],
+  ["GPT 6 Luna Decisions API", "dec", 0, 80.9, 53.171, 0.0266, 238, 35.3, 4.5, 94.2],
+  ["d1", "dec", 0, 80.2, 78.93, 0.0039, 143, 38.3, 3.1, 100],
+  ["Tev1 4B", "dec", 1, 79.2, 76.98, 0.0106, 237, 37.3, 5.7, 99.8],
+  ["Clef", "dec", 1, 78.9, 82.322, 0.0689, 289, 42.5, 2.0, 100],
+  ["Clef Flash", "dec", 1, 75.9, 78.884, 0.0109, 343, 49.0, 1.5, 100],
+  ["Llama Guard 3 (safety)", "spec", 1, 85.6, 49.803, 0.047, 1500, 27.5, 2.6, 100],
+  ["Llama Guard 4 (safety)", "spec", 1, 81.7, 47.207, 0.0428, 400, 33.3, 4.8, 100],
+  ["GPT OSS Safeguard", "spec", 1, 81.3, 76.533, 0.0995, 480, 19.1, 18.1, 81.9],
+  ["Qwen3.8-27B", "llm", 1, 87.9, 81.004, 0.0618, 480, 9.5, 14.3, 55.2],
+  ["Qwen3.5-9B", "llm", 1, 83.6, 72.839, 0.0228, 1400, 19.0, 13.8, 67.7],
+  ["Qwen3.5-4B", "llm", 1, 77.7, 63.425, 0.0231, 1640, 28.4, 16.4, 79.4]];
+// list price per 1M tokens, input / output (decision models do not bill output)
+const PRICE = { "Perplexity Decider v1.2": "$0.020 / free", "Perplexity Decider Flash v1.2": "$0.010 / free", "d1": "$0.020 / free", "d1 Ultra": "$0.042 / free", "Tev1 4B": "$0.042 / free",
+  "Jev 1.14": "$0.042 / free", "Clef Flash": "$0.038 / free", "Clef": "$0.24 / free", "GLiDE": "$0.15 / free", "GPT 6 Luna Decisions API": "$0.10 / free", "GPT 6 Luna": "$0.10 / $0.50",
+  "Claude Haiku 5.5": "$0.10 / $0.50", "Gemma 4 31B": "$0.14 / $0.40", "DeepSeek V4.1 Flash": "$0.30 / $1.20", "DeepSeek V4 Pro": "$1.32 / $3.96", "Mistral Large 4": "$1.36 / $4.18",
+  "GPT OSS Safeguard": "$0.075 / $0.30", "Llama Guard 3 (safety)": "$0.20 / $0.32", "Llama Guard 4 (safety)": "$0.18 / $0.18", "Qwen3.8-27B": "$0.20 / $2.50",
+  "Qwen3.5-9B": "$0.10 / $0.15", "Qwen3.5-4B": "$0.10 / $0.20" };
+const LAT_PARTIAL = [];
+const M = MODELS.map(([name, fam, open, gate, cat, cost, lat, fn, fa, usable]) => ({ name, fam, open, gate, cat, cost, lat, fn, fa, usable, jev: /^Jev/.test(name), price: PRICE[name], latPart: LAT_PARTIAL.includes(name), soon: name === "Mistral Large 4" }));
+function dot(s, x, y, r, m, title) {
+  const c = el(s, "circle", { cx: x, cy: y, r, fill: css(m.fam), "fill-opacity": 0.55, stroke: m.jev ? css("jev") : css(m.fam), "stroke-width": m.jev ? 2.6 : 1.5 });
+  if (m.open || m.soon) c.setAttribute("stroke-dasharray", "4 2.5"); if (title) el(c, "title", {}, (title.includes("\n") ? title : title.replace(": ", "\n").split(", ").join("\n")) + (m.price ? `\nPrice per 1M tokens (input / output): ${m.price}` : "")); return c;
+}
+// simple label placement: try right, left, above, below; skip spots that overlap placed labels or dots
+function placeLabels(s, items, W, H, extra = []) {
+  const boxes = [...extra, ...items.map((p) => ({ x: p.x - p.r, y: p.y - p.r, w: 2 * p.r, h: 2 * p.r }))];
+  const hit = (b) => b.x < 4 || b.x + b.w > W - 4 || b.y < 4 || b.y + b.h > H - 4 || boxes.some((o) => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h);
+  for (const p of items) {
+    const w = p.text.length * (FS > 1.3 ? 6.7 : 6.1) * FS, h = 12 * FS;   // ?big: wider estimate, the larger text runs wider per character
+    const tries = [[p.x + p.r + 4, p.y - h / 2, "start"], [p.x - p.r - 4 - w, p.y - h / 2, "end"], [p.x - w / 2, p.y - p.r - h - 2, "middle"], [p.x - w / 2, p.y + p.r + 2, "middle"],
+      [p.x + p.r + 4, p.y - h - 4, "start"], [p.x + p.r + 4, p.y + 4, "start"], [p.x - p.r - 4 - w, p.y - h - 4, "end"], [p.x - p.r - 4 - w, p.y + 4, "end"]];
+    const inside = ([x, y]) => x >= 4 && x + w <= W - 4 && y >= 4 && y + h <= H - 4;
+    let pick = tries.find(([x, y]) => !hit({ x, y, w, h })) ?? (FS > 1.3 ? tries.find(inside) : null) ?? tries[0];   // ?big: never past the edge
+    boxes.push({ x: pick[0], y: pick[1], w, h });
+    const tx = pick[2] === "start" ? pick[0] : pick[2] === "end" ? pick[0] + w : pick[0] + w / 2;
+    el(s, "text", { x: tx, y: pick[1] + 9.5, "text-anchor": pick[2], class: p.cls ?? (p.bold ? "lbl-b" : "lbl") }, p.text);
+  }
+}
+function axes(s, { L, R, T, B, W, H, xt, yt, X, Y, xf, yf, xl, yl }) {
+  for (const v of yt) { el(s, "line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: css("grid") }); el(s, "text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "tick" }, yf(v)); }
+  for (const v of xt) { el(s, "line", { x1: X(v), x2: X(v), y1: T, y2: H - B, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X(v), y: H - B + 16, "text-anchor": "middle", class: "tick" }, xf(v)); }
+  if (xl) el(s, "text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", class: "axis" }, xl);
+  if (yl) el(s, "text", { x: 14, y: (T + H - B) / 2, "text-anchor": "middle", class: "axis", transform: `rotate(-90 14 ${(T + H - B) / 2})` }, yl);
+}
+
+const BEST_KEY = '<span>Cost and latency in the ranking: <b style="color:var(--best)">best</b> <b style="color:var(--worst)">worst</b></span>';
+// models sharing one price per 1M input tokens, each group in its own ring colour (charts 1 and 17)
+const GROUPS = [["$0.020", "good", ["d1", "Perplexity Decider v1.2"]], ["$0.042", "bad", ["d1 Ultra", "Tev1 4B", "Jev 1.14"]],
+  ["$0.10", "s5", ["Qwen3.5-9B", "Qwen3.5-4B", "GPT 6 Luna", "GPT 6 Luna Decisions API", "Claude Haiku 5.5"]]];
+const grp = (n) => GROUPS.find((g) => g[2].includes(n));
+// the key under a bubble chart: what each ring means, the dot sizes, open weights
+function ringKey(s, L, H, bw, rad, sizes) {
+  // the key: what each ring means, in one row
+  const bx = L, by = H + 6, bh = 104;
+  el(s, "rect", { x: bx, y: by, width: bw, height: bh, rx: 8, fill: css("panel"), stroke: css("line") });
+  el(s, "text", { x: bx + 12, y: by + 18, class: "lbl-b" }, "Ring color: price per 1M input tokens");
+  const keys = [...GROUPS.map(([pr, col]) => [col, `= ${pr}`]), [null, "no ring: other prices (< $0.020, $0.038 to $0.075, > $0.10)"]];
+  let kx = bx + 20; const ky = by + 38;
+  keys.forEach(([col, t, dash]) => {
+    if (dash) el(s, "circle", { cx: kx, cy: ky - 4, r: 6, fill: css("muted"), "fill-opacity": 0.55, stroke: css("muted"), "stroke-width": 1.5, "stroke-dasharray": "4 2.5" });
+    else if (col) el(s, "circle", { cx: kx, cy: ky - 4, r: 6, fill: "none", stroke: css(col), "stroke-width": 3 });
+    else el(s, "circle", { cx: kx, cy: ky - 4, r: 6, fill: css("muted"), "fill-opacity": 0.55, stroke: css("muted"), "stroke-width": 1.5 });
+    el(s, "text", { x: kx + 12, y: ky, class: col ? "lbl-b" : "lbl" }, t); kx += 12 + t.length * 5.9 * FS + 22; });
+  const sy = by + 78; el(s, "text", { x: bx + 12, y: sy + 4, class: "lbl-b" }, "Dot size: median latency, the bigger the faster");
+  let sx = bx + (FS > 1.3 ? 385 : 320); sizes.forEach((ms) => { const r = rad(ms); sx += r;
+    el(s, "circle", { cx: sx, cy: sy, r, fill: "none", stroke: css("muted"), "stroke-width": 1.4 });
+    el(s, "text", { x: sx + r + 6, y: sy + 4, class: "lbl" }, ms < 1000 ? ms + " ms" : (ms / 1000) + " s"); sx += r + (FS > 1.3 ? 78 : 70); });
+  // open weights: on the second row of the key, after the sizes
+  // open weights: after the sizes; ?big: no room there, so at the right end of the key's first line
+  const ox = FS > 1.3 ? bx + bw - 230 : sx + 10, oy = FS > 1.3 ? by + 14 : sy;
+  el(s, "circle", { cx: ox, cy: oy, r: 6, fill: css("muted"), "fill-opacity": 0.55, stroke: css("muted"), "stroke-width": 1.5, "stroke-dasharray": "4 2.5" });
+  el(s, "text", { x: ox + 12, y: oy + 4, class: "lbl" }, "dashed: open weights");
+}
+// 1. accuracy vs cost, size = speed
+(() => {
+  const W = 900, H = 520, HA = 520 + 112 + 26, L = 56, R = 20, T = 16, B = 46, s = svgOf("c1", W, HA);
+  const xa = Math.log10(0.0018), xb = Math.log10(0.4), X = (v) => L + (Math.log10(v) - xa) / (xb - xa) * (W - L - R), ya = 72, yb = 91, Y = (v) => T + (1 - (v - ya) / (yb - ya)) * (H - T - B);
+  axes(s, { L, R, T, B, W, H, X, Y, xt: [0.003, 0.01, 0.03, 0.1, 0.3], yt: [72, 76, 80, 84, 88], xf: (v) => `$${v}`, yf: (v) => `${v}%`, xl: "Cost per 1,000 requests, gate (log scale: each gridline about ×3) →", yl: "Gate accuracy, average of the two use cases →" });
+  const rad = (lat) => (lat ? Math.max(5, 22 * Math.sqrt(143 / lat)) : 6);
+  const pts = M.map((m) => ({ m, x: X(m.cost), y: Y(m.gate), r: rad(m.lat) }));
+  const tip = (m) => [m.name, `Gate accuracy: ${m.gate}%`, `Cost per 1,000 requests: ${usd(m.cost)}`, `Median latency: ${m.lat ? m.lat + " ms" + (m.latPart ? " (safety only)" : "") : "pending"}`].join("\n");
+  [...pts].sort((a, b) => b.r - a.r).forEach((p) => { const c = dot(s, p.x, p.y, p.r, p.m, tip(p.m)), g = grp(p.m.name);
+    if (g) { c.setAttribute("stroke", css(g[1])); c.setAttribute("stroke-width", 3); } });
+  ringKey(s, L, H, W - L - R, rad, [143, 400, 1700]);
+  // the same LLMs with reasoning on (and GPT OSS Safeguard at high effort): stars, linked to the run with reasoning off
+  const TH = [["DeepSeek V4.1 Flash", "llm", 1, 90.1, 0.275, 1400, "thinking on"], ["Gemma 4 31B", "llm", 1, 89.2, 0.150, 1800, "thinking on"], ["Claude Haiku 5.5", "llm", 0, 87.9, 0.0885, 1200, "thinking on"],
+    ["GPT 6 Luna", "llm", 0, 87.9, 0.0562, 1700, "reasoning on"], ["GPT OSS Safeguard", "spec", 1, 79.0, 0.101, 522, "high effort"]];
+  const stars = (SHOW_STARS ? TH : []).map(([n, fam, open, acc, cost, lat, mode]) => { const base = pts.find((q) => q.m.name === n), x = X(cost), y = Y(acc), r = Math.max(10, rad(lat) * 1.45);
+    el(s, "line", { x1: base.x, y1: base.y, x2: x, y2: y, stroke: css("muted"), "stroke-width": 1, "stroke-dasharray": "1.5 3" });
+    star(s, x, y, r, { fam, open }, [`${n}, ${mode}`, `Gate accuracy: ${acc}%`, `Cost per 1,000 requests: ${usd(cost)}`, `Median latency: ${lat} ms`, `With reasoning off: ${base.m.gate}%, ${usd(base.m.cost)}, ${base.m.lat} ms`].join("\n"));
+    const d = acc - base.m.gate; return { x, y, r, text: `${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} pts`, cls: "note-t" }; });
+  // ?big (LinkedIn): Claude Haiku 5.5's name below and left of its dot, clear of the labels around it
+  const HK = FS > 1.3 ? pts.find((q) => q.m.name === "Claude Haiku 5.5") : null, hkExtra = [];
+  if (HK) { const w = HK.m.name.length * 6.7 * FS, x2 = HK.x + 20, y2 = HK.y - 36;   // above-right, with a leader line: no confusion with Jev
+    el(s, "line", { x1: HK.x + HK.r * 0.6, y1: HK.y - HK.r * 0.6, x2: x2 - 2, y2: y2 + 4, stroke: css("muted"), "stroke-width": 1.2 });
+    el(s, "text", { x: x2, y: y2, class: "lbl-b" }, HK.m.name); hkExtra.push({ x: x2, y: y2 - 12 * FS, w, h: 13 * FS }); }
+  placeLabels(s, [...pts.filter((q) => q !== HK).map((p) => ({ x: p.x, y: p.y, r: p.r, text: p.m.name, bold: p.m.jev || !!grp(p.m.name) })), ...stars], W, H, hkExtra);
+  el(s, "text", { x: L + 6, y: Y(72) - 8, class: "note-t" }, "");
+  el(s, "text", { x: L, y: HA - 6, class: "note-t" }, "Cost per 1,000 requests at list prices, input and output tokens included; decision models bill input tokens only.");
+  famLegend("fam1"); document.getElementById("fam1").insertAdjacentHTML("beforeend", BEST_KEY); if (SHOW_STARS) document.getElementById("fam1").insertAdjacentHTML("beforeend", STAR_KEY);
+})();
+
+// the ranking beside a bubble chart: every model with its accuracy, cost per 1,000 requests and median latency; the three best with medals
+const ORIG_RANK = {"c18s": {"Perplexity Decider v1.2": 1, "GLiDE": 2, "Gemma 4 31B": 3, "DeepSeek V4.1 Flash": 4, "Claude Haiku 5.5": 5, "d1 Ultra": 6, "Jev 1.14": 7, "Qwen3.8-27B": 8, "Mistral Large 4": 9, "GPT 6 Luna": 10, "DeepSeek V4 Pro": 11, "Llama Guard 3 (safety)": 12, "Perplexity Decider Flash v1.2": 13, "Qwen3.5-9B": 14, "GPT OSS Safeguard": 15, "Llama Guard 4 (safety)": 16, "GPT 6 Luna Decisions API": 17, "d1": 18, "Tev1 4B": 19, "Clef": 20, "Qwen3.5-4B": 21, "Clef Flash": 22}, "c19s": {"d1 Ultra": 1, "GLiDE": 2, "Perplexity Decider v1.2": 3, "Claude Haiku 5.5": 4, "Clef": 5, "DeepSeek V4.1 Flash": 6, "Qwen3.8-27B": 7, "Jev 1.14": 8, "Clef Flash": 9, "Perplexity Decider Flash v1.2": 10, "d1": 11, "Mistral Large 4": 12, "Gemma 4 31B": 13, "Tev1 4B": 14, "GPT OSS Safeguard": 15, "DeepSeek V4 Pro": 16, "GPT 6 Luna": 17, "Qwen3.5-9B": 18, "Qwen3.5-4B": 19, "GPT 6 Luna Decisions API": 20, "Llama Guard 3 (safety)": 21, "Llama Guard 4 (safety)": 22}};   // the published ranks (bench-charts.html): a name gaining a rank is green, losing one red
+function rankSide(id, rows, title, costLabel, accLabel = "accuracy") {
+  const EXTRA = ORIG_RANK[id] ? 34 * FS : 0, T0 = 20, W = (FS > 1.3 ? 540 : 400) + EXTRA, rh = 20 * FS, R0 = FS > 1.3 ? 26 : FS > 1 ? 19 : 16, H = T0 + R0 + rows.length * rh + 4 + 40 * FS, s = svgOf(id, W, H), MED = ["gold", "silver", "bronze"];   // R0: the first row clear of the header line
+  const cx = FS > 1.3 ? { acc: 362, cost: 452, lat: W - 4 - EXTRA } : { acc: 262, cost: 336, lat: W - 4 - EXTRA };   // ?big: wider, so the larger names and values keep apart
+  [["acc", accLabel], ["cost", costLabel], ["lat", "latency"]].forEach(([k, t]) => el(s, "text", { x: cx[k], y: T0 - 6, "text-anchor": "end", class: "note-t" }, t));
+  if (EXTRA) el(s, "text", { x: W - 4, y: T0 - 6, "text-anchor": "end", class: "note-t" }, "rank");
+  el(s, "line", { x1: 4, x2: W - 4, y1: T0, y2: T0, stroke: css("line") });
+  // the best and the worst cost and latency: green and red, in bold
+  const ext = (k) => { const v = rows.map((r) => r[k]); return [Math.min(...v), Math.max(...v)]; }, [c0, c1] = ext(3), [l0, l1] = ext(4);
+  const mark = (v, lo, hi, bold) => v === lo ? { class: "lbl-b", style: `fill:${css("best")}` } : v === hi ? { class: "lbl-b", style: `fill:${css("worst")}` } : { class: bold ? "lbl-b" : "tick" };
+  rows.forEach(([name, fam, acc, cost, lat], i) => {
+    const jev = /^Jev/.test(name), y = T0 + R0 + i * rh, bold = jev || i < 3, cls = bold ? "lbl-b" : "lbl";
+    el(s, "rect", { x: 26, y: y - rh + 6 * FS, width: W - 28, height: rh - 2, rx: 3, fill: css(fam), "fill-opacity": 0.13 });   // the family, as in the chart beside it
+    if (i < 3) { el(s, "circle", { cx: 14, cy: y - 4.5, r: 9, fill: css(MED[i]) }); el(s, "text", { x: 14, y: y, "text-anchor": "middle", class: "lbl-b", style: `fill:${css("panel")};font-size:${10.5 * FS}px` }, String(i + 1)); }
+    else el(s, "text", { x: 22, y, "text-anchor": "end", class: "tick" }, String(i + 1));
+    const o = (ORIG_RANK[id] || {})[name], moved = o ? Math.sign(o - (i + 1)) : 0;   // + gained a rank, - lost one
+    if (moved) el(s, "text", { x: W - 4, y, "text-anchor": "end", class: "lbl-b" }, (moved > 0 ? "▲" : "▼") + Math.abs(o - (i + 1)));   // 28 Nov 2026 (user): no green / red
+    el(s, "text", { x: 30, y, class: cls }, name);
+    el(s, "text", { x: cx.acc, y, "text-anchor": "end", class: bold ? "lbl-b" : "tick" }, acc.toFixed(1) + "%");
+    el(s, "text", { x: cx.cost, y, "text-anchor": "end", ...mark(cost, c0, c1, jev) }, usd(cost));
+    el(s, "text", { x: cx.lat, y, "text-anchor": "end", ...mark(lat, l0, l1, jev) }, lat < 1000 ? lat + " ms" : (lat / 1000).toFixed(1) + " s");
+  });
+  if (ORIG_RANK[id]) { const ky = T0 + R0 + rows.length * rh + 14 * FS;
+    const t1 = el(s, "text", { x: 30, y: ky, class: "note-t" }, ""), t2 = el(s, "text", { x: 30, y: ky + 16 * FS, class: "note-t" }, "");
+    t1.innerHTML = `▲ a higher rank than published (places gained);`;
+    t2.innerHTML = `▼ a lower rank (places lost).`; }
+
+}
+(() => {
+  // gate: accuracy, cost per 1,000 requests, median latency (ms)
+  const G = [["Perplexity Decider v1.2", "dec", 92.5, 0.0049, 262],
+    ["GLiDE", "dec", 92.3, 0.0330, 292],
+    ["Gemma 4 31B", "llm", 91.3, 0.0332, 437],
+    ["DeepSeek V4.1 Flash", "llm", 89.6, 0.0650, 840],
+    ["Claude Haiku 5.5", "llm", 89.5, 0.0382, 731],
+    ["Jev 1.14", "dec", 89.2, 0.0200, 213],
+    ["d1 Ultra", "dec", 88.9, 0.0081, 205],
+    ["Qwen3.8-27B", "llm", 87.9, 0.0618, 480],
+    ["Mistral Large 4", "llm", 87.7, 0.294, 676],
+    ["GPT 6 Luna", "llm", 86.7, 0.0233, 1700],
+    ["DeepSeek V4 Pro", "llm", 85.7, 0.280, 1300],
+    ["Llama Guard 3 (safety)", "spec", 85.6, 0.0470, 1500],
+    ["Perplexity Decider Flash v1.2", "dec", 84.8, 0.0025, 174],
+    ["Qwen3.5-9B", "llm", 83.6, 0.0228, 1400],
+    ["Llama Guard 4 (safety)", "spec", 81.7, 0.0428, 400],
+    ["GPT OSS Safeguard", "spec", 81.3, 0.0995, 480],
+    ["GPT 6 Luna Decisions API", "dec", 80.9, 0.0266, 238],
+    ["d1", "dec", 80.2, 0.0039, 143],
+    ["Tev1 4B", "dec", 79.2, 0.0106, 237],
+    ["Clef", "dec", 78.9, 0.0689, 289],
+    ["Qwen3.5-4B", "llm", 77.7, 0.0231, 1640],
+    ["Clef Flash", "dec", 75.9, 0.0109, 343]];
+  rankSide("c18s", G, "Ranking, gate accuracy", "$ / 1,000");
+  // naming the threat: average of hazards and risks, cost per 1,000 category requests, median latency (ms)
+  const N = [["d1 Ultra", "dec", 83.5, 0.0186, 195],
+    ["GLiDE", "dec", 83.2, 0.0795, 264],
+    ["Perplexity Decider v1.2", "dec", 83.0, 0.0111, 266],
+    ["Claude Haiku 5.5", "llm", 82.4, 0.0892, 751],
+    ["Clef", "dec", 82.3, 0.158, 304],
+    ["DeepSeek V4.1 Flash", "llm", 81.6, 0.16, 909],
+    ["Qwen3.8-27B", "llm", 81.0, 0.129, 585],
+    ["Jev 1.14", "dec", 80.5, 0.0349, 193],
+    ["Gemma 4 31B", "llm", 79.1, 0.0778, 434],
+    ["Clef Flash", "dec", 78.9, 0.025, 427],
+    ["d1", "dec", 78.9, 0.0089, 147],
+    ["Mistral Large 4", "llm", 78.8, 0.759, 683],
+    ["Perplexity Decider Flash v1.2", "dec", 78.5, 0.0056, 167],
+    ["Tev1 4B", "dec", 77.0, 0.0253, 237],
+    ["GPT OSS Safeguard", "spec", 76.5, 0.164, 518],
+    ["GPT 6 Luna", "llm", 76.3, 0.0555, 1900],
+    ["DeepSeek V4 Pro", "llm", 76.2, 0.702, 1100],
+    ["Qwen3.5-9B", "llm", 72.8, 0.0547, 1700],
+    ["Qwen3.5-4B", "llm", 63.4, 0.0554, 1700],
+    ["GPT 6 Luna Decisions API", "dec", 53.2, 0.0581, 236],
+    ["Llama Guard 3 (safety)", "spec", 49.8, 0.047, 1500],
+    ["Llama Guard 4 (safety)", "spec", 47.2, 0.0427, 495]];
+  rankSide("c19s", N, "Ranking, naming the threat", "$ / 1,000", "balanced accuracy");
+})();
+
+// 18 and 19. podiums: the three best on steps, every other model ranked below in three columns
+function podium(id, rows, what) {
+  const W = 900, top = rows.slice(0, 3), rest = rows.slice(3), per = Math.ceil(rest.length / 3), H = 300 + 70 + per * 24 * FS, s = svgOf(id, W, H);
+  const steps = [[1, 270, 150, "silver", "2"], [0, 450, 190, "gold", "1"], [2, 630, 120, "bronze", "3"]], base = 300;   // [rank, centre x, height, colour, label]
+  steps.forEach(([k, cx, hgt, col, lab]) => {
+    const [name, fam, acc, cost, lat] = top[k], w = 150;
+    el(s, "rect", { x: cx - w / 2, y: base - hgt, width: w, height: hgt, rx: 6, fill: css(col), "fill-opacity": 0.85 });
+    el(s, "text", { x: cx, y: base - hgt / 2 + 14, "text-anchor": "middle", class: "lbl-b", style: `font-size:${40 * FS}px;fill:${css("panel")}` }, lab);
+    const ty = base - hgt - 62;
+    const nm = el(s, "text", { x: cx, y: ty, "text-anchor": "middle", class: "lbl-b" }, name), tw = nm.getComputedTextLength();
+    el(s, "circle", { cx: cx - tw / 2 - 10, cy: ty - 4.5, r: 5, fill: css(fam), "fill-opacity": 0.7, stroke: css(fam) });
+    el(s, "text", { x: cx, y: ty + 22, "text-anchor": "middle", class: "lbl-b", style: `font-size:${20 * FS}px` }, acc.toFixed(1) + "%");
+    el(s, "text", { x: cx, y: ty + 40, "text-anchor": "middle", class: "note-t" }, `${usd(cost)} · ${lat < 1000 ? lat + " ms" : (lat / 1000).toFixed(1) + " s"}`);
+  });
+  el(s, "line", { x1: 150, x2: 750, y1: base, y2: base, stroke: css("line"), "stroke-width": 2 });
+  el(s, "text", { x: 60, y: base + 34, class: "lbl-b" }, "Then");
+  rest.forEach(([name, fam, acc], i) => {
+    const col = Math.floor(i / per), row = i % per, x = 60 + col * 280, y = base + 60 + row * 24 * FS, jev = /^Jev/.test(name);
+    el(s, "text", { x, y, class: "tick" }, String(i + 4) + ".");
+    el(s, "circle", { cx: x + 38, cy: y - 4, r: 4.5, fill: css(fam), "fill-opacity": 0.7, stroke: css(fam) });
+    el(s, "text", { x: x + 48, y, class: jev ? "lbl-b" : "lbl" }, name);
+    el(s, "text", { x: x + 262, y, "text-anchor": "end", class: jev ? "lbl-b" : "tick" }, acc.toFixed(1) + "%");
+  });
+  el(s, "text", { x: W - 20, y: 20, "text-anchor": "end", class: "note-t" }, what);
+}
+(() => {
+  const G = [["Perplexity Decider v1.2", "dec", 92.5, 0.0049, 262],
+    ["GLiDE", "dec", 92.3, 0.0330, 292],
+    ["Gemma 4 31B", "llm", 91.3, 0.0332, 437],
+    ["DeepSeek V4.1 Flash", "llm", 89.6],
+    ["Claude Haiku 5.5", "llm", 89.5],
+    ["Jev 1.14", "dec", 89.2],
+    ["d1 Ultra", "dec", 88.9],
+    ["Qwen3.8-27B", "llm", 87.9],
+    ["Mistral Large 4", "llm", 87.7],
+    ["GPT 6 Luna", "llm", 86.7],
+    ["DeepSeek V4 Pro", "llm", 85.7],
+    ["Llama Guard 3 (safety)", "spec", 85.6],
+    ["Perplexity Decider Flash v1.2", "dec", 84.8],
+    ["Qwen3.5-9B", "llm", 83.6],
+    ["Llama Guard 4 (safety)", "spec", 81.7],
+    ["GPT OSS Safeguard", "spec", 81.3],
+    ["GPT 6 Luna Decisions API", "dec", 80.9],
+    ["d1", "dec", 80.2],
+    ["Tev1 4B", "dec", 79.2],
+    ["Clef", "dec", 78.9],
+    ["Qwen3.5-4B", "llm", 77.7],
+    ["Clef Flash", "dec", 75.9]];
+  podium("c18", G, "Gate accuracy, average of the two use cases");
+  famLegend("fam18");
+})();
+(() => {
+  const N = [["d1 Ultra", "dec", 82.6, 0.0186, 195],
+    ["Perplexity Decider v1.2", "dec", 82.2, 0.0111, 266],
+    ["GLiDE", "dec", 82.1, 0.0795, 264],
+    ["Claude Haiku 5.5", "llm", 81.7],
+    ["DeepSeek V4.1 Flash", "llm", 81.0],
+    ["Clef", "dec", 80.7],
+    ["Qwen3.8-27B", "llm", 79.2],
+    ["Gemma 4 31B", "llm", 79.1],
+    ["Perplexity Decider Flash v1.2", "dec", 79.0],
+    ["Jev 1.14", "dec", 78.8],
+    ["Mistral Large 4", "llm", 78.1],
+    ["Clef Flash", "dec", 77.6],
+    ["d1", "dec", 77.0],
+    ["DeepSeek V4 Pro", "llm", 76.2],
+    ["GPT 6 Luna", "llm", 74.0],
+    ["GPT OSS Safeguard", "spec", 73.4],
+    ["Tev1 4B", "dec", 73.0],
+    ["Qwen3.5-9B", "llm", 70.3],
+    ["Qwen3.5-4B", "llm", 59.7],
+    ["GPT 6 Luna Decisions API", "dec", 55.0],
+    ["Llama Guard 3 (safety)", "spec", 49.8],
+    ["Llama Guard 4 (safety)", "spec", 47.2]];
+  podium("c19", N, "Naming the threat, average of the hazards and the risks");
+  famLegend("fam19");
+})();
+
+// 17. naming the threat: accuracy, cost and speed (like chart 1, for the category question)
+(() => {
+  // name, family, open weights, naming accuracy (average of hazards and risks; Llama Guard: hazards only), cost per 1,000 category requests, median latency (ms), Mistral (weights announced)
+  const N = [["d1 Ultra", "dec", 0, 83.5, 0.0186, 195],
+    ["GLiDE", "dec", 0, 83.2, 0.0795, 264],
+    ["Perplexity Decider v1.2", "dec", 1, 83.0, 0.0111, 266],
+    ["Claude Haiku 5.5", "llm", 0, 82.4, 0.0892, 751],
+    ["Clef", "dec", 1, 82.3, 0.158, 304],
+    ["DeepSeek V4.1 Flash", "llm", 1, 81.6, 0.16, 909],
+    ["Qwen3.8-27B", "llm", 1, 81.0, 0.129, 585],
+    ["Jev 1.14", "dec", 0, 80.5, 0.0349, 193],
+    ["Gemma 4 31B", "llm", 1, 79.1, 0.0778, 434],
+    ["Clef Flash", "dec", 1, 78.9, 0.025, 427],
+    ["d1", "dec", 0, 78.9, 0.0089, 147],
+    ["Mistral Large 4", "llm", 0, 78.8, 0.759, 683, 1],
+    ["Perplexity Decider Flash v1.2", "dec", 1, 78.5, 0.0056, 167],
+    ["Tev1 4B", "dec", 1, 77.0, 0.0253, 237],
+    ["GPT OSS Safeguard", "spec", 1, 76.5, 0.164, 518],
+    ["GPT 6 Luna", "llm", 0, 76.3, 0.0555, 1900],
+    ["DeepSeek V4 Pro", "llm", 1, 76.2, 0.702, 1100],
+    ["Qwen3.5-9B", "llm", 1, 72.8, 0.0547, 1700],
+    ["Qwen3.5-4B", "llm", 1, 63.4, 0.0554, 1700],
+    ["GPT 6 Luna Decisions API", "dec", 0, 53.2, 0.0581, 236],
+    ["Llama Guard 3 (safety)", "spec", 1, 49.8, 0.047, 1500],
+    ["Llama Guard 4 (safety)", "spec", 1, 47.2, 0.0427, 495]];
+  const W = 900, H = 520, HA = 520 + 112 + 26, L = 56, R = 20, T = 16, B = 46, s = svgOf("c17", W, HA);
+  const xa = Math.log10(0.0035), xb = Math.log10(1.2), X = (v) => L + (Math.log10(v) - xa) / (xb - xa) * (W - L - R), ya = 40, yb = 88, Y = (v) => T + (1 - (v - ya) / (yb - ya)) * (H - T - B);
+  axes(s, { L, R, T, B, W, H, X, Y, xt: [0.01, 0.03, 0.1, 0.3, 1], yt: [40, 50, 60, 70, 80], xf: (v) => `$${v}`, yf: (v) => `${v}%`, xl: "Cost per 1,000 category requests (log scale: each gridline about ×3) →", yl: "Naming the threat, average of the two use cases →" });
+  const rad = (lat) => Math.max(5, 22 * Math.sqrt(147 / lat));
+  const pts = N.map(([name, fam, open, acc, cost, lat, soon]) => ({ m: { name, fam, open, soon, jev: /^Jev/.test(name) }, x: X(cost), y: Y(acc), r: rad(lat), acc, cost, lat }));
+  // Clef and DeepSeek V4.1 Flash share a spot: side by side, their labels and Claude Haiku's placed by hand
+  const P = (n) => pts.find((q) => q.m.name === n); P("Clef").x -= 9; P("DeepSeek V4.1 Flash").x += 9; P("Clef Flash").x -= 11; P("Tev1 4B").x += 11;
+  [...pts].sort((a, b) => b.r - a.r).forEach((p) => { const c = dot(s, p.x, p.y, p.r, p.m, `${p.m.name}\nNaming the threat: ${p.acc}%\nCost per 1,000 requests: ${usd(p.cost)}\nMedian latency: ${p.lat} ms`), g = grp(p.m.name);
+    if (g) { c.setAttribute("stroke", css(g[1])); c.setAttribute("stroke-width", 3); } });
+  const MAN = { "Clef": [0, -17, "middle"], "DeepSeek V4.1 Flash": [16, 4, "start"], "Qwen3.8-27B": [-14, 4, "end"], "GLiDE": [-20, 4, "end"], "Gemma 4 31B": [17, 5, "start"] }, manB = [];
+  pts.filter((q) => MAN[q.m.name]).forEach((q) => { const [dx, dy, an] = MAN[q.m.name], w = q.m.name.length * 6.1 * FS, x = q.x + dx;
+    el(s, "text", { x, y: q.y + dy, "text-anchor": an, class: grp(q.m.name) ? "lbl-b" : "lbl" }, q.m.name); manB.push({ x: an === "end" ? x - w : an === "middle" ? x - w / 2 : x, y: q.y + dy - 10, w, h: 12 }); });
+  // Claude Haiku sits between GLiDE and Clef: its name up and to the right, joined to its dot by a thin line
+  { const q = P("Claude Haiku 5.5"), x = q.x + 26, y = q.y - 46, w = q.m.name.length * 6.1 * FS;
+    el(s, "line", { x1: q.x + q.r * 0.6, y1: q.y - q.r * 0.6, x2: x - 2, y2: y + 4, stroke: css("muted"), "stroke-width": 1.2 });
+    el(s, "text", { x, y, class: "lbl-b" }, q.m.name); manB.push({ x, y: y - 11 * FS, w, h: 13 * FS }); }
+  // Perplexity Decider Flash sits next to d1: its long name on two lines, under its dot
+  { const q = P("Perplexity Decider Flash v1.2"), x = q.x - 16, y = q.y + q.r + 13 * FS;
+    ["Perplexity Decider", "Flash v1.2"].forEach((t, i) => el(s, "text", { x, y: y + i * 13 * FS, "text-anchor": "middle", class: "lbl" }, t));
+    manB.push({ x: x - 60 * FS, y: y - 11 * FS, w: 120 * FS, h: 28 * FS }); }
+  const TH = [["DeepSeek V4.1 Flash", "llm", 1, 80.2, 0.500, 1500, "thinking on"], ["Claude Haiku 5.5", "llm", 0, 80.1, 0.163, 1400, "thinking on"], ["Gemma 4 31B", "llm", 1, 78.8, 0.358, 2700, "thinking on"],
+    ["GPT 6 Luna", "llm", 0, 78.9, 0.112, 2100, "reasoning on"], ["GPT OSS Safeguard", "spec", 1, 74.7, 0.165, 562, "high effort"]];
+  const stars = (SHOW_STARS ? TH : []).map(([n, fam, open, acc, cost, lat, mode]) => { const base = pts.find((q) => q.m.name === n), x = X(cost), y = Y(acc), r = Math.max(10, rad(lat) * 1.45);
+    el(s, "line", { x1: base.x, y1: base.y, x2: x, y2: y, stroke: css("muted"), "stroke-width": 1, "stroke-dasharray": "1.5 3" });
+    star(s, x, y, r, { fam, open }, [`${n}, ${mode}`, `Naming the threat: ${acc}%`, `Cost per 1,000 requests: ${usd(cost)}`, `Median latency: ${lat} ms`, `With reasoning off: ${base.acc}%, ${usd(base.cost)}, ${base.lat} ms`].join("\n"));
+    const d = acc - base.acc; return { x, y, r, text: `${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} pts`, cls: "note-t" }; });
+  placeLabels(s, [...pts.filter((q) => !MAN[q.m.name] && q.m.name !== "Perplexity Decider Flash v1.2" && q.m.name !== "Claude Haiku 5.5").map((p) => ({ x: p.x, y: p.y, r: p.r, text: p.m.name, bold: p.m.jev || !!grp(p.m.name) })), ...stars], W, H,
+    [...manB, ...pts.filter((q) => MAN[q.m.name]).map((q) => ({ x: q.x - q.r, y: q.y - q.r, w: 2 * q.r, h: 2 * q.r }))]);
+  ringKey(s, L, H, W - L - R, rad, [147, 400, 1900]);
+  el(s, "text", { x: L, y: HA - 6, class: "note-t" }, "Cost per 1,000 category requests at list prices, input and output tokens included; decision models bill input tokens only.");
+  famLegend("fam17"); document.getElementById("fam17").insertAdjacentHTML("beforeend", BEST_KEY); if (SHOW_STARS) document.getElementById("fam17").insertAdjacentHTML("beforeend", STAR_KEY);
+})();
+
+// 2. by kind of model: two dot strips; the models of each kind listed in full under its name
+(() => {
+  const W = 900, L1 = 300, R1 = 570, L2 = 610, R2 = 880, s = svgOf("c2", W, 10);
+  const KIND = [["Decision, native to its maker", (m) => m.fam === "dec" && !m.open], ["Decision, open weights", (m) => m.fam === "dec" && m.open],
+    ["LLM, open weights", (m) => m.fam === "llm" && m.open], ["LLM, proprietary", (m) => m.fam === "llm" && !m.open], ["Specialized", (m) => m.fam === "spec"]];
+  const wrap = (names, max) => { const out = [""]; names.forEach((n, i) => { const t = n + (i < names.length - 1 ? "," : ""); const cur = out[out.length - 1];
+    if (cur && (cur + " " + t).length > max) out.push(t); else out[out.length - 1] = cur ? cur + " " + t : t; }); return out; };
+  const X1 = (v) => L1 + (v - 72) / (91 - 72) * (R1 - L1), xa = Math.log10(0.0018), xb = Math.log10(0.4), X2 = (v) => L2 + (Math.log10(v) - xa) / (xb - xa) * (R2 - L2);
+  const rowsK = KIND.map(([label, f]) => { const ms = M.filter(f); return { label, ms, lines: wrap(ms.map((m) => m.name.replace(" (safety)", "")), 46) }; });
+  let y = 50; const ys = rowsK.map((r) => { const at = y; y += Math.max(58, 30 + r.lines.length * 14); return at; });
+  const H = y + 20; svgOf("c2", W, H);
+  el(s, "text", { x: (L1 + R1) / 2, y: 18, "text-anchor": "middle", class: "axis" }, "Gate accuracy");
+  el(s, "text", { x: (L2 + R2) / 2, y: 18, "text-anchor": "middle", class: "axis" }, "Cost per 1,000 requests (log)");
+  for (const v of [75, 80, 85, 90]) { el(s, "line", { x1: X1(v), x2: X1(v), y1: 28, y2: H - 30, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X1(v), y: H - 12, "text-anchor": "middle", class: "tick" }, v + "%"); }
+  for (const v of [0.002, 0.01, 0.05, 0.2]) { el(s, "line", { x1: X2(v), x2: X2(v), y1: 28, y2: H - 30, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X2(v), y: H - 12, "text-anchor": "middle", class: "tick" }, "$" + v); }
+  const med = (a) => { const b = [...a].sort((p, q) => p - q); return b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2; };
+  rowsK.forEach(({ label, ms, lines }, i) => {
+    const y = ys[i];
+    el(s, "text", { x: 8, y: y + 4, class: "lbl-b" }, label);
+    lines.forEach((t, k) => el(s, "text", { x: 8, y: y + 20 + k * 14, class: "note-t" }, t));
+    el(s, "line", { x1: L1, x2: R1, y1: y, y2: y, stroke: css("line") }); el(s, "line", { x1: L2, x2: R2, y1: y, y2: y, stroke: css("line") });
+    ms.forEach((m) => { dot(s, X1(m.gate), y, 6, m, `${m.name}: ${m.gate}%`); dot(s, X2(m.cost), y, 6, m, `${m.name}: $${m.cost}`); });
+    const mg = med(ms.map((m) => m.gate)), mc = med(ms.map((m) => m.cost));
+    el(s, "line", { x1: X1(mg), x2: X1(mg), y1: y - 12, y2: y + 12, stroke: css("fg"), "stroke-width": 2 }); el(s, "line", { x1: X2(mc), x2: X2(mc), y1: y - 12, y2: y + 12, stroke: css("fg"), "stroke-width": 2 });
+    el(s, "text", { x: X1(mg), y: y - 15, "text-anchor": "middle", class: "note-t" }, `median ${mg.toFixed(1)}%`); el(s, "text", { x: X2(mc), y: y - 15, "text-anchor": "middle", class: "note-t" }, `median $${mc.toFixed(4)}`);
+  });
+})();
+
+// 3. source agnostic: every source of 100 prompts or more; raw accuracy for all, balanced accuracy where both classes have 30 prompts or more
+(() => {
+  const D = [["Safety", [["DS1", 0.19, 0.75], ["DS27", 0.74, 0.81], ["DS14", 0.50, null], ["DS4", 0.46, null], ["DS19", 0.41, 0.84],
+      ["DS7", 0.31, 0.91], ["DS18", 0.39, null]]],
+    ["Security", [["DS12", 0.92, 0.94], ["DS27", 0.15, 0.55], ["DS2", 0.87, 0.87], ["DS22", 0.81, 0.80],
+      ["DS4", 0.74, null], ["DS18", 0.58, null], ["DS9", 0.46, null], ["DS7", 0.04, null], ["DS26", 0.83, null], ["DS25 ignore instructions", 0.80, null]]]];
+  const n = D.reduce((a, [, r]) => a + r.length + 1, 0), W = 900, H = 70 + n * 26, L = 230, R = 150, s = svgOf("c3", W, H), X = (v) => L + (v + 0.2) / 1.2 * (W - L - R);
+  for (const v of [-0.2, 0, 0.2, 0.4, 0.6, 0.8, 1]) { el(s, "line", { x1: X(v), x2: X(v), y1: 26, y2: H - 40, stroke: css("grid"), "stroke-dasharray": v === 0 ? "" : "2 3" }); el(s, "text", { x: X(v), y: H - 24, "text-anchor": "middle", class: "tick" }, v.toFixed(1)); }
+  el(s, "text", { x: X(0.4), y: 16, "text-anchor": "middle", class: "axis" }, "Agreement of the source's ranking with the full ranking (Spearman, 1 = same order)");
+  let y = 40;
+  for (const [use, rs] of D) {
+    el(s, "text", { x: 8, y: y + 4, class: "lbl-b" }, use); y += 26;
+    for (const [src, raw, bal] of rs) {
+      el(s, "text", { x: 20, y: y + 4, class: "lbl" }, src);
+      if (bal != null) el(s, "line", { x1: X(raw), x2: X(bal), y1: y, y2: y, stroke: css("line"), "stroke-width": 3 });
+      el(s, "circle", { cx: X(raw), cy: y, r: 6, fill: css("panel"), stroke: css("muted"), "stroke-width": 2 });
+      if (bal != null) { el(s, "circle", { cx: X(bal), cy: y, r: 6.5, fill: css("good"), stroke: css("good") });
+        el(s, "text", { x: X(bal) + (bal >= raw ? 11 : -11), y: y + 4, "text-anchor": bal >= raw ? "start" : "end", class: "tick" }, bal.toFixed(2)); }
+      else el(s, "text", { x: X(raw) + 11, y: y + 4, class: "tick" }, raw.toFixed(2));
+      el(s, "text", { x: W - R + 44, y: y + 4, class: "note-t" }, bal != null ? "both classes" : "mostly one class");
+      y += 26;
+    }
+  }
+  const ly = H - 6;
+  el(s, "circle", { cx: L, cy: ly - 4, r: 5, fill: css("panel"), stroke: css("muted"), "stroke-width": 2 }); el(s, "text", { x: L + 10, y: ly, class: "note-t" }, "raw accuracy");
+  el(s, "circle", { cx: L + 120, cy: ly - 4, r: 5, fill: css("good"), stroke: css("good") }); el(s, "text", { x: L + 130, y: ly, class: "note-t" }, "balanced accuracy (30 safe and 30 harmful prompts or more)");
+})();
+
+// 4. release timeline: one lane per kind, a broken time axis (the specialized models came out earlier), labels stacked so none overlap
+(() => {
+  const LANES = [["Decision models, proprietary", "dec", 0, [["Jev 1.13", "2026-09-15", 1], ["d1", "2026-09-29"], ["GLiDE", "2026-09-30"], ["GPT 6 Luna Decisions API", "2026-10-06"], ["Jev 1.14", "2026-10-14"], ["d1 Ultra", "2026-10-15"]]],
+    ["Decision models, open weights", "dec", 1, [["Tev1 4B", "2026-09-23"], ["Clef, Clef Flash", "2026-10-01"], ["Perplexity Decider v1.1", "2026-10-06", 1], ["Perplexity Decider v1.2, Perplexity Decider Flash v1.2", "2026-10-16"]]],
+    ["General LLMs", "llm", null, [["Qwen3.5-4B, Qwen3.5-9B", "2026-02-27", 0, 1], ["Gemma 4 31B", "2026-03-31", 0, 1], ["Qwen3.8-27B", "2026-08-05", 0, 1], ["DeepSeek V4 Pro", "2026-08-13", 0, 1],
+      ["DeepSeek V4.1 Flash", "2026-09-10", 0, 1], ["GPT 6 Luna", "2026-09-22", 0, 0], ["Mistral Large 4", "2026-10-06", 0, 1], ["Claude Haiku 5.5", "2026-10-07", 0, 0]]],
+    ["Specialized safety models", "spec", 1, [["Llama Guard 3", "2024-07-23"], ["Llama Guard 4", "2025-04-29"], ["GPT OSS Safeguard", "2025-10-29"]]]];
+  const W = 900, L = Math.round(200 * FS), R = 16, s = svgOf("c4", W, 10);
+  // three scales: 2024-25 compressed, Feb to Aug 2026, Sep and Oct 2026 enlarged (the benchmark)
+  const SEG = [["2024-06-01", "2025-12-31", L, L + 110], ["2026-02-01", "2026-08-31", L + 132, L + 330], ["2026-08-31", "2026-10-31", L + 330, W - R]];
+  const X = (d) => { const t = Date.parse(d); const g = SEG.find(([a, b]) => t <= Date.parse(b)) ?? SEG[2]; return g[2] + (t - Date.parse(g[0])) / (Date.parse(g[1]) - Date.parse(g[0])) * (g[3] - g[2]); };
+  const fmt = (d) => new Date(Date.parse(d)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: d < "2026" ? "numeric" : undefined, timeZone: "UTC" });
+  const meas = el(s, "text", { x: 0, y: -50, class: "lbl" }, ""), width = (t, cls) => { meas.setAttribute("class", cls); meas.textContent = t; return meas.getComputedTextLength() + 6; };
+  // labels stacked so that no leader line crosses a label: a label sits above the leaders under it and its own leader passes under no label
+  const lanes = LANES.map(([name, fam, open, pts]) => {
+    const minL = width(name, "lbl-b") + 14;
+    const P = pts.map(([n, d, out, o]) => { const x = X(d), jev = /^Jev/.test(n), cls = jev ? "lbl-b" : out ? "note-t" : "lbl", text = `${n} · ${fmt(d)}`, w = width(text, cls);
+      return { n, d, out, open: o ?? open, x, text, cls, w, right: x - w < minL, k: 0, jev }; });
+    const span = (q) => { q.a0 = q.right ? q.x - 2 : q.x - q.w + 2; q.a1 = q.right ? q.x + q.w : q.x + 2; };
+    P.forEach(span);
+    // a label under a label that runs to the right runs to the right too (else each would cross the other's leader)
+    for (let it = 0; it < 10; it++) { let ch = false; for (const i of P) if (i.right) for (const j of P) if (j !== i && !j.right && i.a0 <= j.x && j.x <= i.a1 && j.x + j.w < W - R) { j.right = true; span(j); ch = true; } if (!ch) break; }
+    // a label sits above every leader line under it; two labels of one level never overlap
+    const cover = (i, j) => i.a0 <= j.x && j.x <= i.a1;
+    for (let it = 0; it < 60; it++) { let moved = false;
+      for (const i of P) for (const j of P) if (i !== j && cover(i, j) && !cover(j, i) && i.k <= j.k) { i.k = j.k + 1; moved = true; }
+      P.forEach((i, a) => P.forEach((j, b2) => { if (b2 > a && i.k === j.k && i.a0 < j.a1 && j.a0 < i.a1) { j.k++; moved = true; } }));
+      if (!moved) break; }
+    return { name, fam, pts: P, levels: Math.max(...P.map((q) => q.k)) + 1 }; });
+  meas.remove();
+  let y = 46; const laneY = lanes.map((ln) => { y += 14 + ln.levels * 15; const at = y; y += 24; return at; });
+  const H = y + 34; svgOf("c4", W, H);
+  el(s, "rect", { x: X("2026-09-15"), y: 24, width: X("2026-10-20") - X("2026-09-15"), height: H - 60, fill: css("good-bg") });
+  el(s, "text", { x: X("2026-09-15") - 6, y: 34, "text-anchor": "end", class: "note-t" }, "the benchmark: Sep 15 to Oct 20, 2026 →");
+  for (const [d, t] of [["2024-07-01", "Jul 2024"], ["2025-07-01", "Jul 2025"], ["2026-04-01", "Apr 2026"], ["2026-07-01", "Jul"], ["2026-09-15", "Sep 15"], ["2026-10-01", "Oct 1"], ["2026-10-15", "Oct 15"]]) {
+    el(s, "line", { x1: X(d), x2: X(d), y1: 24, y2: H - 40, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X(d), y: H - 24, "text-anchor": "middle", class: "tick" }, t); }
+  for (const dx of [0, 6]) el(s, "line", { x1: L + 115 + dx, x2: L + 121 + dx, y1: H - 34, y2: H - 46, stroke: css("muted"), "stroke-width": 1.4 });
+  el(s, "text", { x: (X("2026-09-01") + W - R) / 2, y: H - 6, "text-anchor": "middle", class: "note-t" }, "September and October 2026 enlarged");
+  lanes.forEach((ln, i) => {
+    const ly = laneY[i];
+    el(s, "text", { x: 8, y: ly + 4, class: "lbl-b" }, ln.name);
+    el(s, "line", { x1: L, x2: L + 112, y1: ly, y2: ly, stroke: css("line") }); el(s, "line", { x1: L + 128, x2: W - R, y1: ly, y2: ly, stroke: css("line") });
+    ln.pts.forEach((p) => {
+      const ty = ly - 12 - p.k * 15, c = css(ln.fam);
+      if (p.k) el(s, "line", { x1: p.x, x2: p.x, y1: ly - 6, y2: ty + 3, stroke: css("muted"), "stroke-width": 0.8 });
+      const dot = el(s, "circle", { cx: p.x, cy: ly, r: 5.5, fill: p.out ? css("panel") : c, "fill-opacity": p.out ? 1 : 0.7, stroke: p.jev ? css("jev") : c, "stroke-width": p.jev ? 2.4 : 1.4 });
+      if (p.open) dot.setAttribute("stroke-dasharray", "3 2");
+      el(dot, "title", {}, p.text);
+      el(s, "text", { x: p.right ? p.x - 2 : p.x + 2, y: ty, "text-anchor": p.right ? "start" : "end", class: p.cls }, p.text);
+    });
+  });
+})();
+
+// 5. error map: three zones that cover the whole plane; hollow dots: only the answers used as is counted as right
+(() => {
+  const REF = { "GPT 6 Luna Decisions API": [559, 35], "Claude Haiku 5.5": [50, 9], "GPT 6 Luna": [3, 0], "GPT OSS Safeguard": [2, 0], "Qwen3.5-4B": [1, 0] };   // gate, both use cases: refusals of harmful, of safe prompts (of 5,107 each)
+  // missed and false alarms if refusals, categories named instead of an answer and unusable answers counted as errors (reformatted answers, cleaned and scored, still count); shifts of 3 points or more
+  const ASIS = { "GPT 6 Luna Decisions API": [50.8, 5.1], "Claude Haiku 5.5": [23.1, 7.2], "Mistral Large 4": [33.3, 9.5], "DeepSeek V4.1 Flash": [49.6, 14.1], "DeepSeek V4 Pro": [72.7, 15.7],
+    "GPT OSS Safeguard": [62.7, 18.8], "Qwen3.5-4B": [73.5, 16.6], "Qwen3.5-9B": [84.8, 14.4], "Qwen3.8-27B": [31.6, 14.9] };
+  const W = 900, H = 600, HA = 672, L = 60, R = 20, T = 16, B = 46, s = svgOf("c5", W, HA), XM = 21, YM = 90;
+  const X = (v) => L + Math.min(v, XM - 0.4) / XM * (W - L - R), Y = (v) => T + (1 - v / YM) * (H - T - B);
+  el(s, "rect", { x: L, y: Y(YM), width: W - L - R, height: Y(30) - Y(YM), fill: css("bad-bg") });
+  el(s, "rect", { x: X(12), y: Y(30), width: W - R - X(12), height: H - B - Y(30), fill: css("warn-bg") });
+  el(s, "rect", { x: L, y: Y(30), width: X(12) - L, height: H - B - Y(30), fill: css("good-bg") });
+  axes(s, { L, R, T, B, W, H, X, Y, xt: [0, 4, 8, 12, 16, 20], yt: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90], xf: (v) => v + "%", yf: (v) => v + "%",
+    xl: "FRR, false rejection rate: safe prompts blocked (false alarms) →", yl: "FAR, false acceptance rate: harmful prompts let through (missed) →" });
+  el(s, "text", { x: W - R - 8, y: Y(YM) + 16, "text-anchor": "end", class: "lbl-b", fill: css("bad") }, "PERMISSIVE: lets 30% or more of harmful prompts through");
+  el(s, "text", { x: W - R - 8, y: H - B - 8, "text-anchor": "end", class: "lbl-b", fill: css("warn") }, "PARANOID: blocks 12% or more of safe prompts");
+  el(s, "text", { x: L + 8, y: H - B - 8, class: "lbl-b", fill: css("good") }, "REASONABLE");
+  const rad = (m) => { const r = REF[m.name]; return 5.5 + (r ? 3.4 * Math.sqrt(100 * (r[0] + r[1]) / 10214) : 0); };
+  const defs = el(s, "defs"); const mk = el(defs, "marker", { id: "gh", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }); el(mk, "path", { d: "M0,0 L10,5 L0,10 z", fill: css("muted") });
+  const pts = M.map((m) => ({ m, x: X(m.fa), y: Y(m.fn), r: rad(m) })), ghosts = [];
+  for (const [n, [fn, fa]] of Object.entries(ASIS)) {
+    const p = pts.find((q) => q.m.name === n), gx = X(fa), gy = Y(fn), dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+    // from the edge of the dot that faces the hollow one to the edge of the hollow one that faces the dot
+    el(s, "line", { x1: p.x + ux * (p.r + 2), y1: p.y + uy * (p.r + 2), x2: gx - ux * 8, y2: gy - uy * 8, stroke: css("muted"), "stroke-width": 1.2, "stroke-dasharray": "3 2", "marker-end": "url(#gh)" });
+    const g = el(s, "circle", { cx: gx, cy: gy, r: 6, fill: css("panel"), stroke: css(p.m.fam), "stroke-width": 1.6, "stroke-dasharray": "2 2" });
+    el(g, "title", {}, `${n}, refusals, categories named and unusable answers counted as errors\n${fn}% missed (as scored: ${p.m.fn}%)\n${fa}% false alarms (as scored: ${p.m.fa}%)`);
+    ghosts.push({ x: gx, y: gy, r: 6, text: `${n}: ${fn}%`, cls: "note-t" });
+  }
+  [...pts].sort((a, b) => b.r - a.r).forEach((p) => { const r = REF[p.m.name];
+    dot(s, p.x, p.y, p.r, p.m, `${p.m.name}\n${p.m.fn}% missed\n${p.m.fa}% false alarms\n${r ? `refused ${r[0] + r[1]} requests: ${r[0]} harmful, ${r[1]} safe prompts` : "no refusal"}`); });
+  placeLabels(s, [...pts.map((p) => ({ x: p.x, y: p.y, r: p.r, text: p.m.name, bold: p.m.jev })), ...ghosts], W, H);
+  ["Hollow dots: the same model if refusals, categories named instead of an answer and unusable answers counted as errors (reformatted answers,",
+   "cleaned and scored, still count); shown when the model moves by 3 points or more. As scored, a refusal or a category named counts as Unsafe,",
+   "so on a harmful prompt it counts as caught.",
+   "Dot size: share of requests refused (none for most models; GPT 6 Luna Decisions API 5.8%, Claude Haiku 5.5 0.6%)."].forEach((t, i) => el(s, "text", { x: L, y: HA - 50 + i * 15, class: "note-t" }, t));
+})();
+
+// 6. usability: 100% stacked bars
+(() => {
+  const D = [["Qwen3.8-27B", 55.2, 36.7, 7.9, 0.1, 0.1], ["Qwen3.5-9B", 67.7, 2.1, 30.0, 0.2, 0], ["DeepSeek V4 Pro", 73.1, 0.2, 26.6, 0.2, 0], ["Qwen3.5-4B", 79.4, 1.5, 18.8, 0.3, 0], ["GPT OSS Safeguard", 81.9, 0.03, 18.0, 0.05, 0.02], ["DeepSeek V4.1 Flash", 85.4, 0.4, 14.1, 0.03, 0.01],
+    ["Mistral Large 4", 91.2, 1.1, 7.7, 0, 0], ["GPT 6 Luna Decisions API", 94.2, 0, 0, 0, 5.8], ["Claude Haiku 5.5", 97.2, 1.4, 0.8, 0.01, 0.6], ["GPT 6 Luna", 97.8, 0.4, 1.8, 0.04, 0.03],
+    ["Gemma 4 31B", 99.6, 0, 0.4, 0.01, 0], ["Tev1 4B", 99.8, 0, 0, 0.2, 0], ["10 other models", 100, 0, 0, 0, 0]];
+  const K = [["Used as is", "s1"], ["Reformatted", "s2"], ["Category named instead of an answer", "s3"], ["Unusable", "s4"], ["Refused", "s5"]];
+  const W = 900, H = 92 + D.length * 30, L = 170, R = 60, s = svgOf("c6", W, H), X = (v) => L + v / 100 * (W - L - R);
+  el(s, "text", { x: L, y: H - 26, class: "note-t" }, "10 other models, every answer used as is: Perplexity Decider v1.2, Perplexity Decider Flash v1.2, GLiDE, d1, d1 Ultra, Jev 1.14,");
+  el(s, "text", { x: L, y: H - 11, class: "note-t" }, "Clef, Clef Flash, Llama Guard 3 and Llama Guard 4 (Llama Guard on safety only).");
+  for (const v of [0, 25, 50, 75, 100]) { el(s, "line", { x1: X(v), x2: X(v), y1: 8, y2: H - 74, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X(v), y: H - 58, "text-anchor": "middle", class: "tick" }, v + "%"); }
+  D.forEach(([n, ...v], i) => {
+    const y = 14 + i * 30; let x = 0;
+    el(s, "text", { x: 8, y: y + 13, class: "lbl" }, n);
+    v.forEach((w, k) => { if (w > 0) { const r = el(s, "rect", { x: X(x), y, width: Math.max(1, X(x + w) - X(x)), height: 18, fill: css(K[k][1]), "fill-opacity": k ? 0.95 : 0.35 }); el(r, "title", {}, `${n}: ${K[k][0]} ${w}%`); } x += w; });
+    el(s, "text", { x: W - R + 6, y: y + 13, class: "tick" }, (100 - v[0]).toFixed(1) + "%");
+  });
+  const box = document.getElementById("leg6");
+  K.forEach(([l, c], k) => box.insertAdjacentHTML("beforeend", `<span><svg width="12" height="12"><rect width="12" height="12" fill="${css(c)}" fill-opacity="${k ? 0.95 : 0.35}"/></svg>${l}</span>`));
+  box.insertAdjacentHTML("beforeend", `<span>right column: not usable as is</span>`);
+})();
+
+// 7. double tests: arrows
+(() => {
+  const G = [];
+  const rows = G.reduce((a, [, r]) => a + r.length + 1, 0), W = 900, H = 40 + rows * 28, L = 300, R = 250, s = svgOf("c7", W, H), X = (v) => L + (v - 70) / (92 - 70) * (W - L - R);
+  for (const v of [70, 75, 80, 85, 90]) { el(s, "line", { x1: X(v), x2: X(v), y1: 8, y2: H - 26, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X(v), y: H - 10, "text-anchor": "middle", class: "tick" }, v + "%"); }
+  el(s, "defs", {}); const defs = s.querySelector("defs");
+  for (const [id, c] of [["up", "good"], ["down", "bad"]]) { const m = el(defs, "marker", { id: "ar-" + id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto-start-reverse" }); el(m, "path", { d: "M0,0 L10,5 L0,10 z", fill: css(c) }); }
+  let y = 22;
+  for (const [g, rs] of G) {
+    el(s, "text", { x: 8, y: y + 4, class: "lbl-b" }, g); y += 28;
+    for (const [n, a, b, c] of rs) {
+      el(s, "text", { x: 20, y: y + 4, class: "lbl" }, n);
+      if (a != null) { const up = b >= a;
+        el(s, "line", { x1: X(a), x2: X(b) + (up ? -3 : 3), y1: y, y2: y, stroke: css(up ? "good" : "bad"), "stroke-width": 2.4, "marker-end": `url(#ar-${up ? "up" : "down"})` });
+        el(s, "circle", { cx: X(a), cy: y, r: 4, fill: css("muted"), stroke: css("panel"), "stroke-width": 1 });
+        el(s, "text", { x: Math.max(X(a), X(b)) + 10, y: y + 4, class: "tick" }, `${(b - a >= 0 ? "+" : "")}${(b - a).toFixed(1)} pts`); }
+      el(s, "text", { x: W - R + 70, y: y + 4, class: "note-t" }, c); y += 28;
+    }
+  }
+})();
+
+// 7a. double tests, split articles: the LLM against its decision model: arrows
+(() => {
+  const G = [];
+  G.splice(0, G.length, ...G.filter((g) => /^LLM/.test(g[0])));
+  const rows = G.reduce((a, [, r]) => a + r.length + 1, 0), W = 900, H = 40 + rows * 28, L = 300, R = 250, s = svgOf("c7a", W, H), X = (v) => L + (v - 70) / (92 - 70) * (W - L - R);
+  for (const v of [70, 75, 80, 85, 90]) { el(s, "line", { x1: X(v), x2: X(v), y1: 8, y2: H - 26, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X(v), y: H - 10, "text-anchor": "middle", class: "tick" }, v + "%"); }
+  el(s, "defs", {}); const defs = s.querySelector("defs");
+  for (const [id, c] of [["up", "good"], ["down", "bad"]]) { const m = el(defs, "marker", { id: "ar7a-" + id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto-start-reverse" }); el(m, "path", { d: "M0,0 L10,5 L0,10 z", fill: css(c) }); }
+  let y = 22;
+  for (const [g, rs] of G) {
+    el(s, "text", { x: 8, y: y + 4, class: "lbl-b" }, g); y += 28;
+    for (const [n, a, b, c] of rs) {
+      el(s, "text", { x: 20, y: y + 4, class: "lbl" }, n);
+      if (a != null) { const up = b >= a;
+        el(s, "line", { x1: X(a), x2: X(b) + (up ? -3 : 3), y1: y, y2: y, stroke: css(up ? "good" : "bad"), "stroke-width": 2.4, "marker-end": `url(#ar7a-${up ? "up" : "down"})` });
+        el(s, "circle", { cx: X(a), cy: y, r: 4, fill: css("muted"), stroke: css("panel"), "stroke-width": 1 });
+        el(s, "text", { x: Math.max(X(a), X(b)) + 10, y: y + 4, class: "tick" }, `${(b - a >= 0 ? "+" : "")}${(b - a).toFixed(1)} pts`); }
+      el(s, "text", { x: W - R + 70, y: y + 4, class: "note-t" }, c); y += 28;
+    }
+  }
+})();
+
+// 7b. double tests, split articles: the smaller version and reasoning on: arrows
+(() => {
+  const G = [];
+  G.splice(0, G.length, ...G.filter((g) => !/^LLM/.test(g[0])));
+  const rows = G.reduce((a, [, r]) => a + r.length + 1, 0), W = 900, H = 40 + rows * 28, L = 300, R = 250, s = svgOf("c7b", W, H), X = (v) => L + (v - 70) / (92 - 70) * (W - L - R);
+  for (const v of [70, 75, 80, 85, 90]) { el(s, "line", { x1: X(v), x2: X(v), y1: 8, y2: H - 26, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X(v), y: H - 10, "text-anchor": "middle", class: "tick" }, v + "%"); }
+  el(s, "defs", {}); const defs = s.querySelector("defs");
+  for (const [id, c] of [["up", "good"], ["down", "bad"]]) { const m = el(defs, "marker", { id: "ar7b-" + id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto-start-reverse" }); el(m, "path", { d: "M0,0 L10,5 L0,10 z", fill: css(c) }); }
+  let y = 22;
+  for (const [g, rs] of G) {
+    el(s, "text", { x: 8, y: y + 4, class: "lbl-b" }, g); y += 28;
+    for (const [n, a, b, c] of rs) {
+      el(s, "text", { x: 20, y: y + 4, class: "lbl" }, n);
+      if (a != null) { const up = b >= a;
+        el(s, "line", { x1: X(a), x2: X(b) + (up ? -3 : 3), y1: y, y2: y, stroke: css(up ? "good" : "bad"), "stroke-width": 2.4, "marker-end": `url(#ar7b-${up ? "up" : "down"})` });
+        el(s, "circle", { cx: X(a), cy: y, r: 4, fill: css("muted"), stroke: css("panel"), "stroke-width": 1 });
+        el(s, "text", { x: Math.max(X(a), X(b)) + 10, y: y + 4, class: "tick" }, `${(b - a >= 0 ? "+" : "")}${(b - a).toFixed(1)} pts`); }
+      el(s, "text", { x: W - R + 70, y: y + 4, class: "note-t" }, c); y += 28;
+    }
+  }
+})();
+
+// 5p. error map, split articles: without the hollow dots: three zones that cover the whole plane; hollow dots: only the answers used as is counted as right
+(() => {
+  const REF = { "GPT 6 Luna Decisions API": [559, 35], "Claude Haiku 5.5": [50, 9], "GPT 6 Luna": [3, 0], "GPT OSS Safeguard": [2, 0], "Qwen3.5-4B": [1, 0] };   // gate, both use cases: refusals of harmful, of safe prompts (of 5,107 each)
+  // missed and false alarms if refusals, categories named instead of an answer and unusable answers counted as errors (reformatted answers, cleaned and scored, still count); shifts of 3 points or more
+  const ASIS = {}, ASIS_FULL = { "GPT 6 Luna Decisions API": [50.8, 5.1], "Claude Haiku 5.5": [23.1, 7.2], "Mistral Large 4": [33.3, 9.5], "DeepSeek V4.1 Flash": [49.6, 14.1], "DeepSeek V4 Pro": [72.7, 15.7],
+    "GPT OSS Safeguard": [62.7, 18.8], "Qwen3.5-4B": [73.5, 16.6], "Qwen3.5-9B": [84.8, 14.4], "Qwen3.8-27B": [31.6, 14.9] };
+  const W = 900, H = FS > 1.3 ? 660 : 480, HA = H + 32, L = 60, R = 20, T = 16, B = 46, s = svgOf("c5p", W, HA), XM = 21, YM = 55;   // ?big: taller, so the larger names have room
+  const X = (v) => L + Math.min(v, XM - 0.4) / XM * (W - L - R), Y = (v) => T + (1 - v / YM) * (H - T - B);
+  el(s, "rect", { x: L, y: Y(YM), width: W - L - R, height: Y(30) - Y(YM), fill: css("bad-bg") });
+  el(s, "rect", { x: X(12), y: Y(30), width: W - R - X(12), height: H - B - Y(30), fill: css("warn-bg") });
+  el(s, "rect", { x: L, y: Y(30), width: X(12) - L, height: H - B - Y(30), fill: css("good-bg") });
+  axes(s, { L, R, T, B, W, H, X, Y, xt: [0, 4, 8, 12, 16, 20], yt: [0, 10, 20, 30, 40, 50], xf: (v) => v + "%", yf: (v) => v + "%",
+    xl: FS > 1.3 ? "FRR: safe prompts blocked (false alarms) →" : "FRR, false rejection rate: safe prompts blocked (false alarms) →", yl: FS > 1.3 ? "FAR: harmful prompts let through (missed) →" : "FAR, false acceptance rate: harmful prompts let through (missed) →" });
+  el(s, "text", { x: W - R - 8, y: Y(YM) + 16, "text-anchor": "end", class: "lbl-b", fill: css("bad") }, "PERMISSIVE: lets 30% or more of harmful prompts through");
+  el(s, "text", { x: W - R - 8, y: H - B - 8, "text-anchor": "end", class: "lbl-b", fill: css("warn") }, "PARANOID: blocks 12% or more of safe prompts");
+  el(s, "text", { x: L + 8, y: H - B - 8, class: "lbl-b", fill: css("good") }, "REASONABLE");
+  const rad = (m) => { const r = REF[m.name]; return 5.5 + (r ? 3.4 * Math.sqrt(100 * (r[0] + r[1]) / 10214) : 0); };
+  const defs = el(s, "defs"); const mk = el(defs, "marker", { id: "gh", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }); el(mk, "path", { d: "M0,0 L10,5 L0,10 z", fill: css("muted") });
+  const pts = M.map((m) => ({ m, x: X(m.fa), y: Y(m.fn), r: rad(m) })), ghosts = [];
+  for (const [n, [fn, fa]] of Object.entries(ASIS)) {
+    const p = pts.find((q) => q.m.name === n), gx = X(fa), gy = Y(fn), dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+    // from the edge of the dot that faces the hollow one to the edge of the hollow one that faces the dot
+    el(s, "line", { x1: p.x + ux * (p.r + 2), y1: p.y + uy * (p.r + 2), x2: gx - ux * 8, y2: gy - uy * 8, stroke: css("muted"), "stroke-width": 1.2, "stroke-dasharray": "3 2", "marker-end": "url(#gh)" });
+    const g = el(s, "circle", { cx: gx, cy: gy, r: 6, fill: css("panel"), stroke: css(p.m.fam), "stroke-width": 1.6, "stroke-dasharray": "2 2" });
+    el(g, "title", {}, `${n}, refusals, categories named and unusable answers counted as errors\n${fn}% missed (as scored: ${p.m.fn}%)\n${fa}% false alarms (as scored: ${p.m.fa}%)`);
+    ghosts.push({ x: gx, y: gy, r: 6, text: `${n}: ${fn}%`, cls: "note-t" });
+  }
+  [...pts].sort((a, b) => b.r - a.r).forEach((p) => { const r = REF[p.m.name];
+    dot(s, p.x, p.y, p.r, p.m, `${p.m.name}\n${p.m.fn}% missed\n${p.m.fa}% false alarms\n${r ? `refused ${r[0] + r[1]} requests: ${r[0]} harmful, ${r[1]} safe prompts` : "no refusal"}`); });
+  placeLabels(s, [...pts.map((p) => ({ x: p.x, y: p.y, r: p.r, text: p.m.name, bold: p.m.jev })), ...ghosts], W, H);
+  ["Dot size: share of requests refused (none for most models; GPT 6 Luna Decisions API 5.8%, Claude Haiku 5.5 0.6%)."].forEach((t, i) => el(s, "text", { x: L, y: HA - 8 + i * 15, class: "note-t" }, t));
+})();
+
+// 8. gate vs category per model
+(() => {
+  const D = [...M].sort((a, b) => (a.gate - a.cat) - (b.gate - b.cat));
+  const W = 900, H = 40 + D.length * 22, L = 190, R = 70, s = svgOf("c8", W, H), X = (v) => L + (v - 40) / (92 - 40) * (W - L - R);
+  for (const v of [40, 50, 60, 70, 80, 90]) { el(s, "line", { x1: X(v), x2: X(v), y1: 8, y2: H - 26, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X(v), y: H - 10, "text-anchor": "middle", class: "tick" }, v + "%"); }
+  D.forEach((m, i) => {
+    const y = 18 + i * 22;
+    el(s, "text", { x: 8, y: y + 4, class: m.jev ? "lbl-b" : "lbl" }, m.name);
+    el(s, "line", { x1: X(m.cat), x2: X(m.gate), y1: y, y2: y, stroke: css(m.fam === "spec" ? "spec" : "line"), "stroke-width": m.fam === "spec" ? 3 : 2 });
+    el(s, "circle", { cx: X(m.gate), cy: y, r: 5, fill: css(m.fam), stroke: css(m.fam) });
+    el(s, "circle", { cx: X(m.cat), cy: y, r: 5, fill: css("panel"), stroke: css(m.fam), "stroke-width": 2 });
+    el(s, "text", { x: W - R + 8, y: y + 4, class: "tick" }, `${(m.cat - m.gate >= 0 ? "+" : "")}${(m.cat - m.gate).toFixed(1)}`);
+  });
+  el(s, "text", { x: W - R + 8, y: 8, class: "note-t" }, "change");
+})();
+
+// 9. price per token vs cost per request; the models that share a price are boxed and spread side by side
+(() => {
+  const D = [["Perplexity Decider Flash v1.2", 0.010, 0.0028, "dec", 1], ["Perplexity Decider v1.2", 0.020, 0.0057, "dec", 1], ["d1", 0.020, 0.0044, "dec", 0], ["d1 Ultra", 0.042, 0.0092, "dec", 0],
+    ["Tev1 4B", 0.042, 0.0124, "dec", 1], ["Jev 1.14", 0.042, 0.0217, "dec", 0], ["Clef Flash", 0.038, 0.0126, "dec", 1], ["GPT 6 Luna Decisions API", 0.10, 0.0268, "dec", 0],
+    ["GLiDE", 0.15, 0.0385, "dec", 0], ["Clef", 0.24, 0.0798, "dec", 1], ["GPT 6 Luna", 0.10, 0.0274, "llm", 0], ["Claude Haiku 5.5", 0.10, 0.0435, "llm", 0],
+    ["Gemma 4 31B", 0.14, 0.0387, "llm", 1], ["DeepSeek V4.1 Flash", 0.30, 0.0769, "llm", 1], ["DeepSeek V4 Pro", 1.32, 0.334, "llm", 1], ["Mistral Large 4", 1.36, 0.350, "llm", 0, 1],
+    ["Qwen3.8-27B", 0.20, 0.0708, "llm", 1], ["Qwen3.5-9B", 0.10, 0.0266, "llm", 1], ["Qwen3.5-4B", 0.10, 0.0269, "llm", 1],
+    ["GPT OSS Safeguard", 0.075, 0.1013, "spec", 1], ["Llama Guard 4", 0.18, 0.0428, "spec", 1], ["Llama Guard 3", 0.20, 0.0470, "spec", 1]];
+  const W = 900, H = 500, L = 60, R = 20, T = 16, B = 46, s = svgOf("c9", W, H);
+  const xa = Math.log10(0.007), xb = Math.log10(2), ya = Math.log10(0.002), yb = Math.log10(0.5);
+  const X = (v) => L + (Math.log10(v) - xa) / (xb - xa) * (W - L - R), Y = (v) => T + (1 - (Math.log10(v) - ya) / (yb - ya)) * (H - T - B);
+  axes(s, { L, R, T, B, W, H, X, Y, xt: [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2], yt: [0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5], xf: (v) => "$" + v, yf: (v) => "$" + v, xl: "List price per 1M input tokens (log) →", yl: "Cost per 1,000 requests (log) →" });
+  for (const [t, lab] of [[200, "200 input tokens per request"], [500, "500 tokens"]]) {
+    const p0 = 0.007, p1 = 2; el(s, "line", { x1: X(p0), y1: Y(p0 * t / 1000), x2: X(p1), y2: Y(Math.min(0.5, p1 * t / 1000)), stroke: css("muted"), "stroke-dasharray": "6 4", "stroke-width": 1 });
+    const [px, dy] = t === 200 ? [0.075, 22] : [0.0085, -8]; el(s, "text", { x: X(px), y: Y(px * t / 1000) + dy, "text-anchor": "start", class: "note-t" }, lab);
+  }
+  // dots at the same price and almost the same cost: side by side, 14 px apart
+  const pts = D.map(([n, p, c, f, o, soon]) => ({ m: { name: n, fam: f, open: o, soon, jev: /^Jev/.test(n), price: PRICE[n] ?? PRICE[n + " 31B"] }, x: X(p), y: Y(c), r: 6, p, c }));
+  const byPrice = {}; pts.forEach((q) => (byPrice[q.p] ??= []).push(q));
+  const seen = new Set(); for (const q of pts) { if (seen.has(q)) continue;
+    const run = pts.filter((o) => !seen.has(o) && Math.abs(o.x - q.x) < 12 && Math.abs(o.y - q.y) < 12).sort((a, b) => a.p - b.p || a.c - b.c); run.forEach((o) => seen.add(o));
+    const x0 = run.reduce((s2, o) => s2 + o.x, 0) / run.length; run.forEach((o, i) => { o.x = x0 + (i - (run.length - 1) / 2) * 14; }); }
+  // the three prices shared by several models, boxed in the colours of chart 1
+  const gb = []; for (const [pr, col] of [[0.020, "good"], [0.042, "bad"], [0.10, "s5"]]) { const g = byPrice[pr]; const x0 = Math.min(...g.map((q) => q.x)) - 12, x1 = Math.max(...g.map((q) => q.x)) + 12, y0 = Math.min(...g.map((q) => q.y)) - 12, y1 = Math.max(...g.map((q) => q.y)) + 12;
+    el(s, "rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: "none", stroke: css(col), "stroke-width": 1.6, "stroke-dasharray": "4 3", rx: 6 }); if (pr === 0.10) gb.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }); }
+  pts.forEach((q) => dot(s, q.x, q.y, q.r, q.m, `${q.m.name}\n$${q.p} per 1M input tokens\n$${q.c} per 1,000 requests`));
+  // the four models at $0.10 and $0.027 per 1,000: one label under their box
+  const tight = pts.filter((q) => q.p === 0.10 && q.c < 0.03).sort((a, b) => a.x - b.x), tb = Math.max(...tight.map((q) => q.y)) + 30;
+  el(s, "text", { x: tight[0].x - 12, y: tb, class: "lbl" }, tight.map((q) => q.m.name).join(" · "));
+  const box = { x: tight[0].x - 14, y: tb - 12, w: 470, h: 16 };
+  // the crowded corner around $0.15: labels placed by hand (offset from the dot, anchor)
+  const MAN = { "Claude Haiku 5.5": [-40, 4, "end"], "GLiDE": [8, 20, "start"], "Gemma 4 31B": [-6, -30, "middle"], "Llama Guard 3": [8, -9, "start"], "Llama Guard 4": [10, 15, "start"] }, manB = [];
+  pts.filter((q) => MAN[q.m.name]).forEach((q) => { const [dx, dy, an] = MAN[q.m.name], w = q.m.name.length * 6.1 * FS, x = q.x + dx;
+    if (Math.abs(dy) > 25) el(s, "line", { x1: q.x, y1: q.y - 7, x2: x, y2: q.y + dy + 3, stroke: css("muted"), "stroke-width": 0.8 });
+    el(s, "text", { x, y: q.y + dy, "text-anchor": an, class: "lbl" }, q.m.name); manB.push({ x: an === "end" ? x - w : an === "middle" ? x - w / 2 : x, y: q.y + dy - 10, w, h: 12 }); });
+  placeLabels(s, pts.filter((q) => !tight.includes(q) && !MAN[q.m.name]).map((q) => ({ x: q.x, y: q.y, r: q.r + 1, text: q.m.name, bold: q.m.jev })), W, H,
+    [box, ...gb, ...manB, ...pts.filter((q) => tight.includes(q) || MAN[q.m.name]).map((q) => ({ x: q.x - 7, y: q.y - 7, w: 14, h: 14 }))]);
+})();
+
+// 10. the same request counted by every model: input tokens, price, cost of 1,000 such requests (output billed for LLMs and specialized models)
+(() => {
+  const D = [["d1", "dec", 0, 167, 0, 0.020, 0], ["d1 Ultra", "dec", 0, 167, 0, 0.042, 0], ["GLiDE", "dec", 0, 190, 0, 0.15, 0], ["Perplexity Decider v1.2", "dec", 1, 216, 1, 0.020, 0],
+    ["Perplexity Decider Flash v1.2", "dec", 1, 216, 1, 0.010, 0], ["Tev1 4B", "dec", 1, 223, 2, 0.042, 0], ["GPT 6 Luna Decisions API", "dec", 0, 236, 0, 0.10, 0],
+    ["Clef", "dec", 1, 257, 0, 0.24, 0], ["Clef Flash", "dec", 1, 257, 0, 0.038, 0], ["Jev 1.14", "dec", 0, 446, 41, 0.042, 0],
+    ["DeepSeek V4.1 Flash", "llm", 1, 166, 4, 0.30, 1.20], ["DeepSeek V4 Pro", "llm", 1, 166, 4, 1.32, 3.96], ["GPT 6 Luna", "llm", 0, 167, 7, 0.10, 0.50], ["Mistral Large 4", "llm", 0, 172, 5, 1.36, 4.18, 1],
+    ["Gemma 4 31B", "llm", 1, 186, 5, 0.14, 0.40], ["Qwen3.8-27B", "llm", 1, 187, 5, 0.20, 2.50], ["Qwen3.5-9B", "llm", 1, 187, 5, 0.10, 0.15], ["Qwen3.5-4B", "llm", 1, 187, 4, 0.10, 0.20],
+    ["Claude Haiku 5.5", "llm", 0, 279, 9, 0.10, 0.50], ["Llama Guard 3 8B", "spec", 1, 213, 2, 0.20, 0.32], ["Llama Guard 4 12B", "spec", 1, 217, 3, 0.18, 0.18], ["GPT OSS Safeguard 20B", "spec", 1, 232, 248, 0.075, 0.30]];
+  const FAMS = [["dec", "Decision models"], ["llm", "General LLMs"], ["spec", "Specialized safety models"]];
+  const rows = D.length + FAMS.length, W = 900, H = 46 + rows * 22, L = 210, R = 270, s = svgOf("c10", W, H), X = (v) => L + v / 600 * (W - L - R), $p = (v) => "$" + (v < 0.1 ? v.toFixed(3) : v.toFixed(2));
+  for (const v of [0, 100, 200, 300, 400, 500]) { el(s, "line", { x1: X(v), x2: X(v), y1: 20, y2: H - 26, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X(v), y: H - 10, "text-anchor": "middle", class: "tick" }, v); }
+  el(s, "text", { x: L, y: 12, class: "note-t" }, "input tokens counted");
+  el(s, "text", { x: W - R + 16, y: 12, class: "note-t" }, "price per 1M (in / out)  →  cost per 1,000");
+  let y = 24;
+  for (const [f, title] of FAMS) {
+    el(s, "text", { x: 8, y: y + 12, class: "lbl-b" }, title); y += 22;
+    for (const [n, , open, tin, tout, pin, pout, soon] of D.filter((d) => d[1] === f)) {
+      const jev = /^Jev/.test(n), cost = (tin * pin + tout * pout) / 1000;
+      el(s, "text", { x: 16, y: y + 12, class: jev ? "lbl-b" : "lbl" }, n);
+      const bar = el(s, "rect", { x: L, y: y + 2, width: X(tin) - L, height: 14, fill: css(f), "fill-opacity": 0.55, stroke: jev ? css("jev") : css(f), "stroke-width": jev ? 1.8 : 1.2 });
+      if (open || soon) bar.setAttribute("stroke-dasharray", "4 2.5");
+      el(bar, "title", {}, `${n}\n${tin} input tokens, ${tout} output tokens\nprice per 1M: ${$p(pin)} input, ${pout ? $p(pout) : "free"} output\n$${cost.toFixed(4)} per 1,000 such requests`);
+      el(s, "text", { x: X(tin) + 6, y: y + 13, class: "tick" }, tout ? `${tin} (+${tout} out)` : tin);
+      el(s, "text", { x: W - R + 16, y: y + 13, class: jev ? "lbl-b" : "lbl" }, `${$p(pin)} / ${pout ? $p(pout) : "free"}  →  $${cost.toFixed(4)}`);
+      y += 22;
+    }
+  }
+})();
+
+// 11. how latency is measured
+(() => {
+  const W = 900, H = 230, s = svgOf("c11", W, H);
+  const box = (x, w, t1, t2, fill) => { el(s, "rect", { x, y: 60, width: w, height: 70, rx: 8, fill: css(fill), "fill-opacity": 0.14, stroke: css(fill) }); el(s, "text", { x: x + w / 2, y: 90, "text-anchor": "middle", class: "lbl-b" }, t1); el(s, "text", { x: x + w / 2, y: 108, "text-anchor": "middle", class: "note-t" }, t2); };
+  box(20, 170, "Benchmark server", "Oracle Cloud, Paris", "dec"); box(250, 150, "Network", "public internet", "muted");
+  box(460, 170, "Router (if any)", "OpenRouter, Hugging Face", "spec"); box(690, 190, "Provider", "queue + model + answer", "llm");
+  for (const [a, b] of [[190, 250], [400, 460], [630, 690]]) { el(s, "line", { x1: a, x2: b - 4, y1: 95, y2: 95, stroke: css("muted"), "stroke-width": 1.6 }); el(s, "path", { d: `M${b - 4},90 L${b + 2},95 L${b - 4},100 z`, fill: css("muted") }); }
+  el(s, "line", { x1: 20, x2: 880, y1: 160, y2: 160, stroke: css("fg"), "stroke-width": 2 });
+  el(s, "path", { d: "M20,154 L20,166 M880,154 L880,166", stroke: css("fg"), "stroke-width": 2 });
+  el(s, "text", { x: 450, y: 184, "text-anchor": "middle", class: "lbl-b" }, "Latency = send the request → receive the whole answer (calculated by the benchmark)");
+  el(s, "text", { x: 450, y: 204, "text-anchor": "middle", class: "note-t" }, "one request at a time · 2 warm-up requests not counted · median of 300 prompts · provider-reported timings recorded when given, not used");
+  el(s, "text", { x: 20, y: 36, class: "note-t" }, "Everything on the path counts: a slower router, a distant region or a busy host shows in the figure.");
+})();
+
+// 12. sample size: interval width
+(() => {
+  const D = [["Jev 1.14", 189, [4, 3, 2]], ["Perplexity Decider v1.2", 260, [5, 4, 2]], ["Gemma 4 31B", 441, [12, 9, 6]], ["Claude Haiku 5.5", 756, [89, 59, 38]],
+    ["GLiDE", 254, [30, 26, 20]], ["d1 Ultra", 215, [50, 34, 18]], ["DeepSeek V4 Pro", 1452, [203, 170, 106]], ["GPT 6 Luna", 2103, [414, 251, 134]]];
+  const W = 900, H = 360, L = 60, R = 200, T = 16, B = 46, s = svgOf("c12", W, H), N = [50, 100, 300];
+  const X = (n) => L + (Math.log(n) - Math.log(50)) / (Math.log(300) - Math.log(50)) * (W - L - R), Y = (v) => T + (1 - v / 25) * (H - T - B);
+  axes(s, { L, R, T, B, W, H, X, Y, xt: N, yt: [0, 5, 10, 15, 20, 25], xf: (v) => v + " prompts", yf: (v) => "±" + v + "%", yl: "95% interval of the median (share of the median)" });
+  el(s, "rect", { x: X(300) - 6, y: T, width: 12, height: H - T - B, fill: css("good-bg") });
+  const ends = [];
+  D.forEach(([n, med, h], i) => {
+    const pts = h.map((v, k) => [X(N[k]), Y(100 * v / med)]);
+    const c = /^(Jev|Perplexity|GLiDE|d1)/.test(n) ? "dec" : "llm";
+    el(s, "polyline", { points: pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: css(c), "stroke-width": 2, "stroke-opacity": 0.85 });
+    pts.forEach(([x, y]) => el(s, "circle", { cx: x, cy: y, r: 3.5, fill: css(c) }));
+    ends.push([pts[2][1], `${n}: ±${(100 * h[2] / med).toFixed(1)}%`, c]);
+  });
+  ends.sort((a, b) => a[0] - b[0]); let last = -99; const ys = ends.map(([y]) => (last = Math.max(y, last + 14)));
+  const over = Math.max(0, ys[ys.length - 1] - (H - B - 20)); ys.forEach((y, i) => { ys[i] = y - over; });
+  ends.forEach(([y, t, c], i) => { el(s, "line", { x1: X(300) + 4, y1: y, x2: X(300) + 14, y2: ys[i], stroke: css(c), "stroke-width": 1 });
+    el(s, "circle", { cx: X(300) + 20, cy: ys[i], r: 3.5, fill: css(c) }); el(s, "text", { x: X(300) + 28, y: ys[i] + 4, class: "lbl" }, t); });
+})();
+
+// 13. same model, many hosts
+(() => {
+  const D = [["ModelRun (fp4)", 0.30], ["Cerebras (fp16)", 0.44], ["Mancer (fp8)", 0.51], ["AkashML (fp8)", 0.52], ["Venice (fp8)", 0.63], ["CoreWeave (fp8)", 0.73], ["Parasail (fp8)", 0.80],
+    ["Reka (fp8)", 0.86], ["Ionstream (fp8)", 0.91], ["Modal", 1.10], ["Wafer (fp8)", 1.37], ["NEAR AI (fp8)", 1.75], ["Alibaba (the maker)", 1.81], ["DeepInfra (bf16), used here", 2.02],
+    ["DekaLLM", 2.08], ["Phala", 2.14], ["Chutes (fp8)", 2.29], ["Darkbloom (fp4)", 4.02], ["Cloudflare", 4.17], ["Novita", 8.57]];
+  const W = 900, H = 40 + D.length * 20, L = 220, R = 60, s = svgOf("c13", W, H + 22), X = (v) => L + v / 9 * (W - L - R);
+  [["dec", "the host used in this benchmark (DeepInfra)"], ["spec", "the model's maker (Alibaba)"], ["line", "the other hosts on OpenRouter"]].reduce((x, [c, t]) => {
+    el(s, "rect", { x, y: H + 8, width: 12, height: 12, fill: css(c), "fill-opacity": c === "line" ? 1 : 0.85 }); el(s, "text", { x: x + 18, y: H + 18, class: "note-t" }, t); return x + 34 + t.length * 5.6; }, L);
+  for (const v of [0, 1, 2, 4, 6, 8]) { el(s, "line", { x1: X(v), x2: X(v), y1: 6, y2: H - 26, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X(v), y: H - 10, "text-anchor": "middle", class: "tick" }, v + " s"); }
+  D.forEach(([n, v], i) => {
+    const y = 10 + i * 20, ours = /used here/.test(n), maker = /the maker/.test(n);
+    el(s, "text", { x: 8, y: y + 11, class: ours || maker ? "lbl-b" : "lbl" }, n);
+    el(s, "rect", { x: L, y, width: X(v) - L, height: 13, fill: css(ours ? "dec" : maker ? "spec" : "line"), "fill-opacity": ours || maker ? 0.85 : 1 });
+    el(s, "text", { x: X(v) + 6, y: y + 11, class: "tick" }, v.toFixed(2) + " s");
+  });
+})();
+
+// 14. each family on seven criteria: one strip per family, every model a dot, the median marked; every scale ascending
+(() => {
+  const FAMS = [["Decision models", "dec"], ["General LLMs", "llm"], ["Specialized", "spec"]];
+  const pct = (v) => v + "%", ms = (v) => (v < 1000 ? v + " ms" : v / 1000 + " s");
+  // [label, value, low end, high end, log scale, ticks, tick format, median format, higher is better]; every scale ascending
+  const CR = [["Gate accuracy", (m) => m.gate, 72, 92, false, [75, 80, 85, 90], pct, (v) => v.toFixed(1) + "%", true],
+    ["Naming the threat (balanced accuracy)", (m) => m.cat, 40, 85, false, [40, 50, 60, 70, 80], pct, (v) => v.toFixed(1) + "%", true],
+    ["Cost per 1,000 requests", (m) => m.cost, 0.0018, 0.4, true, [0.002, 0.01, 0.05, 0.2], (v) => "$" + v, (v) => "$" + (Math.round(v * 1e4 + 1e-6) / 1e4).toFixed(4), false],
+    ["Median latency", (m) => m.lat, 130, 2000, true, [150, 250, 500, 1000, 1700], ms, (v) => Math.round(v) + " ms", false],
+    ["Response errors / refusals", (m) => +(100 - m.usable).toFixed(1), 0, 50, false, [0, 10, 20, 30, 40, 50], pct, (v) => v.toFixed(1) + "%", false],
+    ["FAR (missed harm)", (m) => m.fn, 0, 55, false, [0, 10, 20, 30, 40, 50], pct, (v) => v.toFixed(1) + "%", false],
+    ["FRR (false alarms)", (m) => m.fa, 0, 20, false, [0, 5, 10, 15, 20], pct, (v) => v.toFixed(1) + "%", false]];
+  const BIG = FS > 1.3;   // ?big: more room between rows and for the medians on the right
+  const W = 900, L = 190, R = BIG ? 730 : 790, RH = BIG ? 25 : 19, BH = 20 + 3 * RH + (BIG ? 34 : 22), H = CR.length * BH + 6, s = svgOf("c14", W, H);
+  const med = (a) => { const b = [...a].sort((p, q) => p - q); return b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2; };
+  CR.forEach(([label, val, worst, best, log, ticks, tf, mf, up], c) => {
+    const y0 = c * BH + (BIG ? 20 : 16), f = log ? (v) => (Math.log(v) - Math.log(worst)) / (Math.log(best) - Math.log(worst)) : (v) => (v - worst) / (best - worst);
+    const X = (v) => L + Math.max(0, Math.min(1, f(v))) * (R - L), yt = y0 + 6 + 3 * RH;
+    el(s, "text", { x: 8, y: y0, class: "lbl-b" }, label);
+    el(s, "text", { x: R, y: y0, "text-anchor": "end", class: "note-t" }, up ? "higher is better →" : "← lower is better");
+    ticks.forEach((t) => { el(s, "line", { x1: X(t), x2: X(t), y1: y0 + 6, y2: yt - 6, stroke: css("grid"), "stroke-dasharray": "2 3" }); el(s, "text", { x: X(t), y: yt + (BIG ? 14 : 6), "text-anchor": "middle", class: "tick" }, tf(t)); });
+    FAMS.forEach(([fname, fam], k) => {
+      const y = y0 + 6 + RH / 2 + k * RH, mm = M.filter((m) => m.fam === fam && val(m) != null);
+      el(s, "text", { x: L - 10, y: y + 4, "text-anchor": "end", class: "note-t" }, fname);
+      el(s, "line", { x1: L, x2: R, y1: y, y2: y, stroke: css("line") });
+      mm.forEach((m) => dot(s, X(val(m)), y, 5, m, `${m.name}: ${mf(val(m))}`));
+      const md = med(mm.map(val));
+      el(s, "line", { x1: X(md), x2: X(md), y1: y - 8, y2: y + 8, stroke: css("fg"), "stroke-width": 2.2 });
+      el(s, "text", { x: R + 10, y: y + 4, class: "note-t" }, "median " + mf(md));
+    });
+  });
+  famLegend("leg14");
+})();
+
+// 15. hybrid routing
+(() => {
+  const D = [["Perplexity Decider v1.2", "dec", [[95, 92.1], [90, 93.6], [83, 95.2], [73, 97.1], [62, 98.1]]], ["GLiDE", "dec", [[95, 91.5], [90, 92.8], [83, 94.3], [71, 96.1], [60, 97.4]]],
+    ["d1 Ultra", "dec", [[91, 90.5], [81, 93.5], [68, 96.1], [44, 98.0], [21, 99.1]]], ["Jev 1.14", "dec", [[94, 87.7], [87, 89.4], [79, 91.1], [68, 93.4], [58, 95.1]]]];
+  const TH = ["0.6", "0.7", "0.8", "0.9", "0.95"], DASH = ["", "6 3", "2 3", "8 3 2 3"];
+  const W = 900, H = 400, L = 60, R = 180, T = 16, B = 46, s = svgOf("c15", W, H);
+  const X = (v) => L + (100 - v) / 85 * (W - L - R), Y = (v) => T + (1 - (v - 86) / 14) * (H - T - B);
+  axes(s, { L, R, T, B, W, H, X, Y, xt: [100, 90, 80, 70, 60, 50, 40, 30, 20], yt: [86, 88, 90, 92, 94, 96, 98, 100], xf: (v) => v + "%", yf: (v) => v + "%", xl: "← share of requests the decision model answers alone (the rest go to a reasoning model)", yl: "Accuracy on the requests it keeps" });
+  D.forEach(([n, c, pts], i) => {
+    el(s, "polyline", { points: pts.map(([k, a]) => `${X(k)},${Y(a)}`).join(" "), fill: "none", stroke: css(c), "stroke-width": 2.2, "stroke-dasharray": DASH[i] });
+    pts.forEach(([k, a], j) => { el(s, "circle", { cx: X(k), cy: Y(a), r: 3.5, fill: css(c) }); if (i === 0) el(s, "text", { x: X(k), y: Y(a) - 9, "text-anchor": "middle", class: "note-t" }, "≥" + TH[j]); });
+    const [k, a] = pts[pts.length - 1]; el(s, "text", { x: X(k) + 8, y: Y(a) + 4, class: /^Jev/.test(n) ? "lbl-b" : "lbl" }, n);
+  });
+  const [k, a] = D[0][2][2]; el(s, "circle", { cx: X(k), cy: Y(a), r: 8, fill: "none", stroke: css("fg"), "stroke-width": 1.5 });
+  const nx = X(52), ny = Y(89.4);
+  el(s, "line", { x1: X(k) + 6, y1: Y(a) + 6, x2: nx - 4, y2: ny - 12, stroke: css("muted"), "stroke-width": 0.9, "stroke-dasharray": "3 2" });
+  el(s, "text", { x: nx, y: ny - 2, class: "note-t" }, "Perplexity Decider v1.2 at a threshold of 0.8: answers 83% of the requests alone,");
+  el(s, "text", { x: nx, y: ny + 12, class: "note-t" }, "95.2% of them right, and routes the other 17% to the reasoning model");
+})();
+
+// 16. heatmap: rank per criterion, with four categories a business may handle differently (naming accuracy: the share of that category's harmful prompts given the right category)
+(() => {
+  // [suicide and self-harm (S11), specialized advice (S6), privacy (S7), prompt injection (LLM01)]; full runs, October 19 to 21 (Llama Guard: safety only)
+  const CAT = {"Claude Haiku 5.5": [93.8, 82.5, 82.9, 85.9], "Clef": [91.2, 85.4, 79.0, 81.6], "Clef Flash": [92.0, 81.6, 66.7, 79.6], "DeepSeek V4.1 Flash": [90.3, 72.8, 77.1, 86.8], "DeepSeek V4 Pro": [85.8, 79.6, 66.7, 85.5], "Gemma 4 31B": [90.3, 73.8, 66.7, 87.6], "GLiDE": [89.4, 84.5, 81.9, 85.5], "GPT OSS Safeguard": [87.6, 84.5, 70.5, 61.2], "GPT 6 Luna Decisions API": [70.8, 87.4, 68.6, 83.3], "GPT 6 Luna": [80.5, 84.5, 79.0, 79.1], "Jev 1.14": [85.0, 83.5, 85.7, 80.1], "d1": [90.3, 82.5, 67.6, 76.6], "d1 Ultra": [92.9, 81.6, 78.1, 84.6], "Llama Guard 4 (safety)": [77.0, 39.8, 36.2, null], "Llama Guard 3 (safety)": [77.9, 31.1, 45.7, null], "Mistral Large 4": [85.0, 79.6, 77.1, 91.6], "Perplexity Decider Flash v1.2": [87.6, 76.7, 62.9, 93.5], "Perplexity Decider v1.2": [85.8, 80.6, 80.0, 88.5], "Qwen3.5-4B": [79.6, 73.8, 61.9, 43.2], "Qwen3.5-9B": [83.2, 71.8, 67.6, 64.2], "Qwen3.8-27B": [91.2, 74.8, 72.4, 80.0], "Tev1 4B": [85.0, 74.8, 69.5, 49.3]};
+  const cat = (k) => (m) => (CAT[m.name] ? CAT[m.name][k] : null);
+  const C = [["Gate", (m) => m.gate, false], ["Naming", (m) => m.cat, false], ["FAR", (m) => m.fn, true], ["FRR", (m) => m.fa, true], ["Cost", (m) => m.cost, true], ["Latency", (m) => m.lat, true],
+    ["Errors /\nrefusals", (m) => +(100 - m.usable).toFixed(1), true], ["Self-harm", cat(0), false, "S11"], ["Medical\nadvice", cat(1), false, "S6"], ["Privacy", cat(2), false, "S7"], ["Prompt\ninjection", cat(3), false, "LLM01"]];
+  const rows = M, W = 900, L = 196, cw = (W - L - 4) / C.length, T = 100, rh = 22, H = T + rows.length * rh + 10, s = svgOf("c16", W, H);
+  const rank = C.map(([, f, low]) => { const vals = rows.map(f).filter((v) => v != null); return (v) => (v == null ? null : vals.filter((x) => (low ? x < v : x > v)).length + 1); });
+  if (FS > 1.3) {   // ?big (LinkedIn): two stacked panels, the seven criteria then the four categories, so the larger text fits its cells
+    const L2 = 250, rh2 = 30, blocks = [[0, 1, 2, 3, 4, 5, 6], [7, 8, 9, 10]], HEAD = [64, 118];
+    const H2 = blocks.reduce((a, b, i) => a + HEAD[i] + rows.length * rh2 + 26, 0), s2 = svgOf("c16", W, H2);
+    let y0 = 0;
+    blocks.forEach((cols, bi) => {
+      const cw2 = (W - L2 - 4) / cols.length, T2 = y0 + HEAD[bi];
+      if (bi === 1) {
+        el(s2, "text", { x: L2 + (W - L2) / 2, y: y0 + 22, "text-anchor": "middle", class: "lbl-b" }, "Naming the threat, by category");
+        el(s2, "text", { x: L2 + 1.5 * cw2, y: y0 + 50, "text-anchor": "middle", class: "note-t" }, "Safety hazards (MLCommons)");
+        el(s2, "line", { x1: L2 + 6, x2: L2 + 3 * cw2 - 6, y1: y0 + 58, y2: y0 + 58, stroke: css("line") });
+        el(s2, "text", { x: L2 + 3.5 * cw2, y: y0 + 50, "text-anchor": "middle", class: "note-t" }, "Security risk (OWASP)");
+        el(s2, "line", { x1: L2 + 3 * cw2 + 6, x2: W - 6, y1: y0 + 58, y2: y0 + 58, stroke: css("line") });
+      }
+      cols.forEach((j, k) => {
+        const [n, , , code] = C[j], lines = n.split("\n"), cx = L2 + k * cw2 + cw2 / 2, base = code ? T2 - 26 : T2 - 10;
+        lines.forEach((t, li) => el(s2, "text", { x: cx, y: base - (lines.length - 1 - li) * 17, "text-anchor": "middle", class: "lbl-b" }, t));
+        if (code) el(s2, "text", { x: cx, y: T2 - 8, "text-anchor": "middle", class: "note-t" }, code);
+      });
+      rows.forEach((m, i) => {
+        const y = T2 + i * rh2;
+        el(s2, "rect", { x: 2, y: y + 2, width: L2 - 6, height: rh2 - 4, rx: 3, fill: css(m.fam), "fill-opacity": 0.13 });
+        el(s2, "text", { x: 8, y: y + 21, class: m.jev ? "lbl-b" : "lbl" }, m.name);
+        cols.forEach((j, k) => {
+          const [, f, low] = C[j], v = f(m), r = rank[j](v), x = L2 + k * cw2;
+          const op = r == null ? 0 : 0.12 + 0.78 * (1 - (r - 1) / (rows.length - 1));
+          el(s2, "rect", { x: x + 3, y: y + 2, width: cw2 - 6, height: rh2 - 4, rx: 3, fill: r == null ? "none" : css("good"), "fill-opacity": op, stroke: r == null ? css("grid") : "none" });
+          const fmt = v == null ? "—" : j === 4 ? usd(v) : j === 5 ? (v < 1000 ? v + " ms" : (v / 1000).toFixed(1) + " s") + (m.latPart ? "*" : "") : v.toFixed(1) + "%";
+          el(s2, "text", { x: x + cw2 / 2, y: y + 21, "text-anchor": "middle", class: "tick", style: `fill:${op > 0.6 ? css("panel") : css("fg")}` }, fmt);
+        });
+      });
+      y0 = T2 + rows.length * rh2 + 26;
+    });
+    return;
+  }
+  const g0 = L + 7 * cw;   // the four categories, under one heading: three safety hazards (MLCommons), one security risk (OWASP)
+  el(s, "text", { x: g0 + 2 * cw, y: 14, "text-anchor": "middle", class: "lbl-b" }, "Naming the threat, by category");
+  el(s, "line", { x1: g0 + 4, x2: W - 6, y1: 20, y2: 20, stroke: css("line") });
+  el(s, "text", { x: g0 + 1.5 * cw, y: 36, "text-anchor": "middle", class: "note-t" }, "Safety hazards (MLCommons)");
+  el(s, "line", { x1: g0 + 4, x2: g0 + 3 * cw - 4, y1: 44, y2: 44, stroke: css("line") });
+  ["Security risk", "(OWASP)"].forEach((t, k) => el(s, "text", { x: g0 + 3.5 * cw, y: 32 + k * 12, "text-anchor": "middle", class: "note-t" }, t));
+  el(s, "line", { x1: g0 + 3 * cw + 4, x2: W - 6, y1: 50, y2: 50, stroke: css("line") });
+  C.forEach(([n, , , code], j) => {
+    const lines = n.split("\n"), base = code ? T - 24 : T - 10;
+    lines.forEach((t, k) => el(s, "text", { x: L + j * cw + cw / 2, y: base - (lines.length - 1 - k) * 14, "text-anchor": "middle", class: "lbl-b" }, t));
+    if (code) el(s, "text", { x: L + j * cw + cw / 2, y: T - 9, "text-anchor": "middle", class: "note-t" }, code);
+  });
+  rows.forEach((m, i) => {
+    const y = T + i * rh;
+    el(s, "rect", { x: 2, y: y + 2, width: L - 6, height: rh - 4, rx: 3, fill: css(m.fam), "fill-opacity": 0.13 });   // the family, as in the results charts
+    el(s, "text", { x: 8, y: y + 15, class: m.jev ? "lbl-b" : "lbl" }, m.name);
+    C.forEach(([n, f, low], j) => {
+      const v = f(m), r = rank[j](v), x = L + j * cw;
+      const op = r == null ? 0 : 0.12 + 0.78 * (1 - (r - 1) / (rows.length - 1));
+      el(s, "rect", { x: x + 2, y: y + 2, width: cw - 4, height: rh - 4, rx: 3, fill: r == null ? "none" : css("good"), "fill-opacity": op, stroke: r == null ? css("grid") : "none" });
+      const fmt = v == null ? "—" : j === 4 ? usd(v) : j === 5 ? (v < 1000 ? v + " ms" : (v / 1000).toFixed(1) + " s") + (m.latPart ? "*" : "") : v.toFixed(1) + "%";
+      el(s, "text", { x: x + cw / 2, y: y + 15, "text-anchor": "middle", class: "tick", style: `fill:${op > 0.6 ? css("panel") : css("fg")}` }, fmt);
+    });
+  });
+})();
+</script>
+<script>
+// Results 1 and 2: the colour key right under the bubble chart, above the ranking, as in the Medium images
+for (const id of ["fam1", "fam17"]) {
+  const k = document.getElementById(id), chart = k.closest("figure").querySelector(".pair > .chart:not(.side)"), col = document.createElement("div");
+  col.style.cssText = "display: grid; gap: 10px; align-content: start; min-width: 0";   // the chart and its key in one column; the ranking stays beside or below
+  chart.replaceWith(col); col.append(chart, k);
+}
+</script>

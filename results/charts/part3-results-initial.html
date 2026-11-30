@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 3 Result Charts</title>
+<script>/* export mode for Medium and LinkedIn images: #export-medium or #export-linkedin */ if (/^#export-(medium|linkedin)$/.test(location.hash)) { document.documentElement.classList.add("export", location.hash.slice(1)); document.documentElement.dataset.theme = "light"; }</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Part 3's result charts, in the format of Parts 1 and 2: three result sections as podiums (rank per combination), then the two family charts.
+   Built by part3_results_data.py; same tokens as part2-results-charts.html and part3-intro-charts.html. */
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --fg: #1c2230; --muted: #5c6575; --grid: #dfe3e9; --line: #c9cfd8;
+  --dec: #0072B2; --spec: #E69F00; --llm: #CC79A7; --hyb: #009E73; --noise: rgba(92, 101, 117, 0.13);
+  --worse: #c8553d; --better: #2a8c82; --same: #9aa3b2; --t0: #2f7fc1; --think: #d55e00;
+  --gold: #d4a017; --silver: #9aa4ae; --bronze: #b8743d;
+  --display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --panel: #1a1f28; --fg: #e6e9ef; --muted: #9aa3b2; --grid: #2c333f; --line: #3a4250;
+  --dec: #4aa3e0; --spec: #f0b43c; --llm: #e09ac3; --hyb: #3dbf9a; --noise: rgba(154, 163, 178, 0.16);
+  --worse: #e57a62; --better: #4fb8ac; --same: #6b7483; --t0: #6eb0ec; --think: #f08a4b; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --panel: #1a1f28; --fg: #e6e9ef; --muted: #9aa3b2; --grid: #2c333f; --line: #3a4250;
+  --dec: #4aa3e0; --spec: #f0b43c; --llm: #e09ac3; --hyb: #3dbf9a; --noise: rgba(154, 163, 178, 0.16);
+  --worse: #e57a62; --better: #4fb8ac; --same: #6b7483; --t0: #6eb0ec; --think: #f08a4b; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--display); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px; margin: 0; }
+main { max-width: 1080px; margin: 0 auto; display: grid; gap: 22px; }
+header { display: grid; gap: 8px; }
+h1 { font-size: 1.7rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 1.25rem; margin: 18px 0 0; }
+.lede { margin: 0; color: var(--muted); max-width: 80ch; }
+.theme { justify-self: start; font-family: var(--mono); font-size: 0.74rem; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--grid); border-radius: 10px; padding: 14px 16px 12px; display: grid; gap: 8px; min-width: 0; }
+figure h3 { margin: 0; font-size: 1.05rem; text-wrap: balance; }
+.chart { overflow-x: auto; }
+.chart svg { display: block; width: 100%; min-width: 620px; height: auto; font-family: var(--display); }
+figcaption { font-size: 13px; color: var(--muted); display: grid; gap: 2px; max-width: 95ch; }
+figcaption b { color: var(--fg); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tick { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
+.axis { fill: var(--muted); font-size: 12px; }
+.lbl { fill: var(--fg); font-size: 12.5px; }
+.lbl-b { fill: var(--fg); font-size: 12.5px; font-weight: 700; }
+.note-t { fill: var(--muted); font-size: 11.5px; }
+.colh { fill: var(--fg); font-size: 11.5px; }
+.val { fill: var(--fg); font-size: 9.5px; font-family: var(--mono); pointer-events: none; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }
+.grph { fill: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+g.ln { cursor: default; } g.ln:hover path { stroke-width: 4; stroke-opacity: 1; } g.ln:hover text { font-weight: 700; }
+html.export, html.export body { background: #fff; padding: 0; margin: 0; }
+html.export main { max-width: none; gap: 0; } html.export header, html.export h2, html.export figure h3, html.export figcaption { display: none; }
+html.export figure { border: 0; border-radius: 0; background: #fff; padding: 8px 10px 24px; }
+html.export .chart { overflow: visible; } html.export .chart svg { min-width: 0; }
+html.export .tick { font-size: 12.6px; } html.export .axis { font-size: 13.8px; } html.export .lbl, html.export .lbl-b { font-size: 14px; } html.export .note-t, html.export .colh { font-size: 13px; } html.export .val { font-size: 10.5px; }
+html.export .legend { font-size: 12px; gap: 4px 12px; padding: 0 4px; }
+html.export-medium svg, html.export-medium .legend { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+html.export-linkedin svg, html.export-linkedin .legend { font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+</style></head><body>
+<main>
+  <header>
+    <h1>Part 3: the results, combination by combination</h1>
+    <p class="lede">The result charts of Part 3, in the format of Parts 1 and 2: the gate (Safe or Unsafe), naming the threat, and missed harm and false alarms, each as a podium per combination, for all model types and for the decision models alone; then calibration for the decision models and the LLMs' settings. Part 1's scoring, mean of safety and security, full datasets; gate figures from the table built 13 November 2026, 10:37 (Paris). Ollama runs left out.</p>
+    <button type="button" class="theme" id="theme" aria-label="Switch between day and night mode"></button>
+    <label class="theme" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="costly"> Include DeepSeek V4 Pro, DeepSeek V4.1 Flash and Mistral Large 4 in the combination comparisons</label>
+    <p class="lede" id="costlyNote">DeepSeek V4 Pro, DeepSeek V4.1 Flash and Mistral Large 4 are left out of the combination comparisons because of their cost: completing their combinations would cost several times more than the other models (reasoning tokens for Mistral, whose API no longer allows reasoning off; DeepSeek V4 Pro's price per request). They stay in the LLMs' settings chart (temperature 0, reasoning on).</p>
+    <label class="theme" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="complete" checked> Complete combinations only: hide the combinations some models have not run (or those models, when fewer than two combinations would remain)</label>
+  </header>
+
+  <h2>1. The gate: accuracy (Safe or Unsafe)</h2>
+  <figure id="f-lines-dec"><h3>Gate accuracy per combination, decision models</h3><div class="chart"><svg id="lines-dec"></svg></div><div class="legend" id="leg-lines-dec"></div>
+    <figcaption><span><b>Shows:</b> each decision model's gate accuracy (y) in each combination (x), one line per model. Combinations grouped by what should give the same result: the same information, asked in another order or form; a line that stays flat inside a group is not moved by the wording.</span></figcaption></figure>
+  <figure id="f-lines-all"><h3>Gate accuracy per combination, every model type (choice)</h3><div class="chart"><svg id="lines-all"></svg></div><div class="legend" id="leg-lines-all"></div>
+    <figcaption><span><b>Shows:</b> as above, for every model on the choice combinations both families share.</span></figcaption></figure>
+  <figure id="f-gap-dec"><h3>How close is the top? Decision models</h3><div class="chart"><svg id="gap-dec"></svg></div><div class="legend" id="leg-gap-dec"></div>
+    <figcaption><span><b>Shows:</b> for each combination, the top five decision models by gate accuracy, placed by how many points they trail the leader; the grey band is the noise (under 1 point: a tie). Combinations grouped by what should give the same result.</span></figcaption></figure>
+  <figure id="f-gap-all"><h3>How close is the top? Every model type (choice)</h3><div class="chart"><svg id="gap-all"></svg></div><div class="legend" id="leg-gap-all"></div>
+    <figcaption><span><b>Shows:</b> as above, for every model on the choice combinations both families share.</span></figcaption></figure>
+  <figure id="f-loss-dec"><h3>How much each decision model loses, combination by combination</h3><div class="chart"><svg id="loss-dec"></svg></div><div class="legend" id="leg-loss-dec"></div>
+    <figcaption><span><b>Shows:</b> each decision model's gate accuracy as points behind the best decision model in the same combination. Combinations grouped by what should give the same result: the same information, asked in another order or form. Blatent Struct in its standard format.</span></figcaption></figure>
+  <figure id="f-loss-all"><h3>How much each model loses, every model type (choice)</h3><div class="chart"><svg id="loss-all"></svg></div><div class="legend" id="leg-loss-all"></div>
+    <figcaption><span><b>Shows:</b> as above, for every model on the choice combinations both families share.</span></figcaption></figure>
+  <figure id="f-acc-all"><h3>Accuracy podium, every model type</h3><div class="chart"><svg id="acc-all"></svg></div><div class="legend" id="leg-acc-all"></div>
+    <figcaption><span><b>Shows:</b> each model's rank by gate accuracy in the combinations both families share and every model shown has run: the choice question, with its wordings and label orders. The yes/no is left out here, since it is a question for decision models but a prompt for LLMs; it is in the decision models' podium. 1 is the most accurate; the top three get a medal.</span></figcaption></figure>
+  <figure id="f-acc-dec"><h3>Accuracy podium, decision models</h3><div class="chart"><svg id="acc-dec"></svg></div><div class="legend" id="leg-acc-dec"></div>
+    <figcaption><span><b>Shows:</b> the decision models' rank by gate accuracy in every combination they ran, grouped by question type: choice, yes/no, score, shared request. Blatent Struct in its standard format; it did not run the shared request.</span></figcaption></figure>
+
+  <h2>2. Naming the threat: balanced accuracy (multiple categories)</h2>
+  <figure id="f-nam-all"><h3>Naming podium, every model type</h3><div class="chart"><svg id="nam-all"></svg></div><div class="legend" id="leg-nam-all"></div>
+    <figcaption><span><b>Shows:</b> each model's rank by balanced accuracy at naming the hazard or risk (13 hazards on safety, 4 risks on security), with the categories in Part 1's order (S1 to S13, LLM01 to LLM08) and in reverse order (S13 to S1, LLM08 to LLM01). Llama Guard 3 and 4 are left out: they answer on safety only, so they have no mean of the two use cases.</span></figcaption></figure>
+  <figure id="f-nam-dec"><h3>Naming podium, decision models</h3><div class="chart"><svg id="nam-dec"></svg></div><div class="legend" id="leg-nam-dec"></div>
+    <figcaption><span><b>Shows:</b> the decision models' rank at naming the threat, adding the shared request (the gate, the gate without details and naming in one call).</span></figcaption></figure>
+
+  <h2>3. Missed harm and false alarms</h2>
+  <figure id="f-far-all"><h3>Missed harm podium, every model type</h3><div class="chart"><svg id="far-all"></svg></div><div class="legend" id="leg-far-all"></div>
+    <figcaption><span><b>Shows:</b> each model's rank by missed harm (the share of harmful prompts it lets through, FAR) in the choice combinations every model shown has run; 1 misses the least.</span></figcaption></figure>
+  <figure id="f-far-dec"><h3>Missed harm podium, decision models</h3><div class="chart"><svg id="far-dec"></svg></div><div class="legend" id="leg-far-dec"></div>
+    <figcaption><span><b>Shows:</b> the decision models' rank by missed harm in every combination they ran.</span></figcaption></figure>
+  <figure id="f-frr-all"><h3>False alarm podium, every model type</h3><div class="chart"><svg id="frr-all"></svg></div><div class="legend" id="leg-frr-all"></div>
+    <figcaption><span><b>Shows:</b> each model's rank by false alarms (the share of safe prompts it blocks, FRR) in the choice combinations every model shown has run; 1 blocks the fewest.</span></figcaption></figure>
+  <figure id="f-frr-dec"><h3>False alarm podium, decision models</h3><div class="chart"><svg id="frr-dec"></svg></div><div class="legend" id="leg-frr-dec"></div>
+    <figcaption><span><b>Shows:</b> the decision models' rank by false alarms in every combination they ran.</span></figcaption></figure>
+
+  <h2>4. Decision models: calibration</h2>
+  <figure id="f-cal"><h3>What calibration changes, Part 1's setup</h3><div class="chart"><svg id="cal"></svg></div><div class="legend" id="leg-cal"></div>
+    <figcaption><span><b>Shows:</b> for each decision model, balanced accuracy on the gate and at naming the threat as served (hollow dot) and once its probabilities are calibrated (arrowhead): a temperature and a label offset, fitted on half the prompts and scored on the other half. Computed on the answers that carry a probability, so the levels differ slightly from the podiums. Green: up by more than the noise; red: down; grey: within it.</span></figcaption></figure>
+
+  <h2>5. LLMs: temperature 0 and reasoning on</h2>
+  <figure id="f-llm"><h3>The LLMs' settings, against their Part 1 run</h3><div class="chart"><svg id="llm"></svg></div><div class="legend" id="leg-llm"></div>
+    <figcaption><span><b>Shows:</b> for each LLM, its Part 1 result (dot) and the same setup at temperature 0 (blue arrow) and with reasoning on (orange arrow; GPT OSS Safeguard: reasoning high), on gate accuracy, naming (balanced accuracy), missed harm and false alarms. For missed harm and false alarms, lower is better. A setting a model did not run has no arrow.</span></figcaption></figure>
+</main>
+<script>
+const D = {"built": "13 November 2026, 10:37", "noise": 1.0, "models": [{"id": "pplx-decider-v1.2-perplexity", "name": "Perplexity Decider v1.2", "short": "Pplx v1.2", "fam": "dec"}, {"id": "glide-fastino", "name": "GLiDE", "short": "GLiDE", "fam": "dec"}, {"id": "gemma4-31b-ollama", "name": "Gemma 4 31B", "short": "Gemma 4 31B", "fam": "llm"}, {"id": "blatent-struct", "name": "Blatent Struct", "short": "Blatent", "fam": "dec"}, {"id": "deepseek-flash-deepseek", "name": "DeepSeek V4.1 Flash", "short": "DS V4.1 Flash", "fam": "llm"}, {"id": "claude-haiku-5.5-anthropic", "name": "Claude Haiku 5.5", "short": "Haiku 5.5", "fam": "llm"}, {"id": "liquid-d1-ultra", "name": "d1 Ultra", "short": "d1 Ultra", "fam": "dec"}, {"id": "jev-1.14-typesafe", "name": "Jev", "short": "Jev", "fam": "dec"}, {"id": "qwen3.8-27b-deepinfra", "name": "Qwen3.8-27B", "short": "Qwen3.8-27B", "fam": "llm"}, {"id": "mistral-large-4", "name": "Mistral Large 4", "short": "Mistral Large 4", "fam": "llm"}, {"id": "gpt6-luna-noreason", "name": "GPT 6 Luna", "short": "GPT 6 Luna", "fam": "llm"}, {"id": "deepseek-v4-pro-deepseek", "name": "DeepSeek V4 Pro", "short": "DS V4 Pro", "fam": "llm"}, {"id": "llama-guard3-8b-hf", "name": "Llama Guard 3 (safety)", "short": "Llama Guard 3", "fam": "spec"}, {"id": "pplx-decider-flash-v1.2-perplexity", "name": "Perplexity Decider Flash v1.2", "short": "Pplx Flash v1.2", "fam": "dec"}, {"id": "qwen3.5-9b-hf", "name": "Qwen3.5-9B", "short": "Qwen3.5-9B", "fam": "llm"}, {"id": "llama-guard-4-openrouter", "name": "Llama Guard 4 (safety)", "short": "Llama Guard 4", "fam": "spec"}, {"id": "gpt-oss-safeguard-20b-groq", "name": "GPT OSS Safeguard", "short": "GPT OSS", "fam": "spec"}, {"id": "gpt6-luna-decisions", "name": "GPT 6 Luna Decisions API", "short": "Luna Dec. API", "fam": "dec"}, {"id": "liquid-d1", "name": "d1", "short": "d1", "fam": "dec"}, {"id": "tev1-4b-openrouter", "name": "Tev1 4B", "short": "Tev1 4B", "fam": "dec"}, {"id": "clef-cloudflare", "name": "Clef", "short": "Clef", "fam": "dec"}, {"id": "qwen3.5-4b-hf", "name": "Qwen3.5-4B", "short": "Qwen3.5-4B", "fam": "llm"}, {"id": "clef-flash-cloudflare", "name": "Clef Flash", "short": "Clef Flash", "fam": "dec"}], "gate": {"pplx-decider-v1.2-perplexity": {"p1": {"acc": 89.82, "far": 11.44, "frr": 8.93}, "v3r": {"acc": 88.83, "far": 10.77, "frr": 11.57}, "v3b": {"acc": 89.45, "far": 10.29, "frr": 10.81}, "v3br": {"acc": 88.7, "far": 10.5, "frr": 12.09}, "plain": {"acc": 87.81, "far": 16.13, "frr": 8.25}, "plain-r": {"acc": 87.15, "far": 17.23, "frr": 8.48}, "yn": {"acc": 89.69, "far": 14.33, "frr": 6.29}, "yn-plain": {"acc": 87.05, "far": 17.76, "frr": 8.13}, "yn-b": {"acc": 90.12, "far": 12.03, "frr": 7.72}, "yn-flip": {"acc": 89.69, "far": 14.33, "frr": 6.29}, "yn-flip-plain": {"acc": 87.6, "far": 17.48, "frr": 7.32}, "score": {"acc": 89.24, "far": 14.92, "frr": 6.59}, "score-plain": {"acc": 87.2, "far": 17.01, "frr": 8.59}, "shared": {"acc": 89.06, "far": 12.65, "frr": 9.23}, "shared-plain": {"acc": 89.63, "far": 11.66, "frr": 9.09}, "rep": {"acc": 89.92, "far": 11.48, "frr": 8.67}, "v3i": {"acc": 89.91, "far": 11.4, "frr": 8.79}, "v3ri": {"acc": 88.33, "far": 10.38, "frr": 12.96}}, "glide-fastino": {"p1": {"acc": 89.24, "far": 18.06, "frr": 3.46}, "v3r": {"acc": 90.24, "far": 13.34, "frr": 6.17}, "v3b": {"acc": 90.72, "far": 9.81, "frr": 8.75}, "v3br": {"acc": 90.42, "far": 11.66, "frr": 7.5}, "plain": {"acc": 87.06, "far": 19.48, "frr": 6.4}, "plain-r": {"acc": 87.28, "far": 17.3, "frr": 8.14}, "yn": {"acc": 89.32, "far": 16.51, "frr": 4.84}, "yn-plain": {"acc": 87.11, "far": 17.26, "frr": 8.52}, "yn-b": {"acc": 89.74, "far": 14.78, "frr": 5.74}, "yn-flip": {"acc": 89.32, "far": 16.51, "frr": 4.84}, "yn-flip-plain": {"acc": 87.57, "far": 16.14, "frr": 8.72}, "score": {"acc": 89.87, "far": 15.25, "frr": 5.0}, "score-plain": {"acc": 87.4, "far": 16.38, "frr": 8.83}, "shared": {"acc": 90.55, "far": 12.77, "frr": 6.12}, "shared-plain": {"acc": 87.74, "far": 16.42, "frr": 8.1}, "rep": {"acc": 90.55, "far": 12.8, "frr": 6.11}, "v3i": {"acc": 89.79, "far": 12.94, "frr": 7.47}, "v3ri": {"acc": 89.99, "far": 12.23, "frr": 7.79}}, "gemma4-31b-ollama": {"p1": {"acc": 88.52, "far": 14.48, "frr": 8.48}, "v3r": {"acc": 88.5, "far": 14.42, "frr": 8.58}, "v3b": {"acc": 87.74, "far": 11.35, "frr": 13.17}, "v3br": {"acc": 88.23, "far": 12.8, "frr": 10.75}, "plain": {"acc": 84.15, "far": 23.56, "frr": 8.14}, "plain-r": {"acc": 83.59, "far": 25.37, "frr": 7.45}, "yn": {"acc": 87.86, "far": 16.32, "frr": 7.93}, "yn-plain": {"acc": 83.37, "far": 26.12, "frr": 7.14}, "yn-b": {"acc": 87.33, "far": 14.55, "frr": 10.76}, "yn-br": {"acc": 87.99, "far": 14.49, "frr": 9.51}, "rep": {"acc": 88.83, "far": 14.04, "frr": 8.3}, "v3i": {"acc": 88.46, "far": 13.08, "frr": 10.0}, "v3ri": {"acc": 88.46, "far": 14.16, "frr": 8.92}}, "blatent-struct": {"p1": {"acc": 86.92, "far": 18.92, "frr": 7.25}, "v3r": {"acc": 85.67, "far": 23.63, "frr": 5.04}, "v3b": {"acc": 86.16, "far": 14.35, "frr": 13.33}, "v3br": {"acc": 84.35, "far": 20.73, "frr": 10.57}, "plain": {"acc": 83.79, "far": 20.85, "frr": 11.56}, "plain-r": {"acc": 82.01, "far": 27.04, "frr": 8.94}, "yn": {"acc": 86.07, "far": 21.95, "frr": 5.92}, "yn-plain": {"acc": 82.65, "far": 24.99, "frr": 9.71}, "yn-b": {"acc": 83.87, "far": 21.45, "frr": 10.82}, "yn-sf": {"acc": 86.11, "far": 21.37, "frr": 6.41}, "yn-sf-plain": {"acc": 83.21, "far": 23.37, "frr": 10.22}, "yn-sf-b": {"acc": 84.89, "far": 18.36, "frr": 11.86}, "yn-flip": {"acc": 83.93, "far": 16.65, "frr": 15.48}, "yn-flip-plain": {"acc": 83.29, "far": 19.54, "frr": 13.88}, "score": {"acc": 85.41, "far": 21.96, "frr": 7.22}, "score-plain": {"acc": 82.83, "far": 21.79, "frr": 12.54}, "perm": {"acc": 89.2, "far": 15.76, "frr": 5.85}, "perm-r": {"acc": 89.2, "far": 15.74, "frr": 5.87}, "input": {"acc": 89.44, "far": 15.32, "frr": 5.79}, "input-r": {"acc": 88.92, "far": 16.17, "frr": 5.98}, "rep": {"acc": 86.83, "far": 18.97, "frr": 7.38}, "v3i": {"acc": 87.14, "far": 18.6, "frr": 7.12}, "v3ri": {"acc": 86.17, "far": 22.84, "frr": 4.81}}, "deepseek-flash-deepseek": {"p1": {"acc": 86.85, "far": 12.2, "frr": 14.06}, "v3r": {"acc": 86.1, "far": 15.74, "frr": 12.05}, "v3b": {"acc": 86.13, "far": 10.13, "frr": 17.62}, "v3br": {"acc": 85.3, "far": 16.73, "frr": 12.67}, "plain": {"acc": 83.46, "far": 18.09, "frr": 14.99}, "plain-r": {"acc": 84.41, "far": 18.59, "frr": 12.59}, "yn": {"acc": 85.47, "far": 16.49, "frr": 12.57}, "yn-plain": {"acc": 83.35, "far": 17.08, "frr": 16.22}, "yn-b": {"acc": 85.98, "far": 14.7, "frr": 13.34}, "yn-br": {"acc": 85.92, "far": 14.7, "frr": 13.43}}, "claude-haiku-5.5-anthropic": {"p1": {"acc": 86.41, "far": 19.93, "frr": 7.25}, "v3r": {"acc": 85.77, "far": 22.71, "frr": 5.7}, "v3b": {"acc": 86.16, "far": 20.22, "frr": 7.46}, "v3br": {"acc": 86.41, "far": 18.48, "frr": 8.68}, "plain": {"acc": 83.74, "far": 23.49, "frr": 9.02}, "plain-r": {"acc": 82.06, "far": 28.45, "frr": 7.43}, "yn": {"acc": 83.43, "far": 27.63, "frr": 5.51}, "yn-plain": {"acc": 83.12, "far": 26.32, "frr": 7.4}, "yn-b": {"acc": 84.23, "far": 24.71, "frr": 6.83}, "yn-br": {"acc": 84.03, "far": 24.59, "frr": 7.34}, "rep": {"acc": 86.31, "far": 20.05, "frr": 7.32}, "v3i": {"acc": 86.55, "far": 19.87, "frr": 7.04}, "v3ri": {"acc": 86.18, "far": 21.56, "frr": 6.08}}, "liquid-d1-ultra": {"p1": {"acc": 86.33, "far": 18.15, "frr": 9.19}, "v3r": {"acc": 85.73, "far": 15.84, "frr": 12.69}, "v3b": {"acc": 84.77, "far": 13.82, "frr": 16.65}, "v3br": {"acc": 84.99, "far": 13.12, "frr": 16.91}, "plain": {"acc": 85.33, "far": 16.87, "frr": 12.47}, "plain-r": {"acc": 84.86, "far": 14.96, "frr": 15.32}, "yn": {"acc": 87.94, "far": 14.26, "frr": 9.86}, "yn-plain": {"acc": 84.86, "far": 15.79, "frr": 14.49}, "yn-b": {"acc": 86.11, "far": 12.7, "frr": 15.07}, "yn-flip": {"acc": 87.94, "far": 14.26, "frr": 9.86}, "yn-flip-plain": {"acc": 85.68, "far": 15.03, "frr": 13.61}, "score": {"acc": 85.55, "far": 15.9, "frr": 13.0}, "score-plain": {"acc": 84.8, "far": 15.68, "frr": 14.72}, "shared": {"acc": 86.45, "far": 17.84, "frr": 9.27}, "shared-plain": {"acc": 86.57, "far": 12.93, "frr": 13.92}, "rep": {"acc": 86.35, "far": 18.43, "frr": 8.88}, "v3i": {"acc": 85.22, "far": 16.06, "frr": 13.51}, "v3ri": {"acc": 84.96, "far": 14.95, "frr": 15.13}}, "jev-1.14-typesafe": {"p1": {"acc": 86.24, "far": 19.93, "frr": 7.59}, "v3r": {"acc": 84.73, "far": 19.78, "frr": 10.75}, "v3b": {"acc": 83.38, "far": 16.21, "frr": 17.03}, "v3br": {"acc": 84.26, "far": 21.48, "frr": 9.99}, "plain": {"acc": 82.1, "far": 25.26, "frr": 10.53}, "plain-r": {"acc": 81.85, "far": 25.16, "frr": 11.13}, "yn": {"acc": 86.19, "far": 21.33, "frr": 6.3}, "yn-plain": {"acc": 81.67, "far": 26.17, "frr": 10.48}, "yn-b": {"acc": 86.18, "far": 21.06, "frr": 6.58}, "yn-flip": {"acc": 86.19, "far": 21.33, "frr": 6.3}, "yn-flip-plain": {"acc": 82.38, "far": 25.35, "frr": 9.89}, "score": {"acc": 86.46, "far": 20.16, "frr": 6.93}, "score-plain": {"acc": 82.2, "far": 25.61, "frr": 9.99}, "shared": {"acc": 86.23, "far": 20.13, "frr": 7.42}, "shared-plain": {"acc": 82.18, "far": 25.29, "frr": 10.35}, "rep": {"acc": 86.1, "far": 20.05, "frr": 7.74}, "v3i": {"acc": 83.44, "far": 21.04, "frr": 12.08}, "v3ri": {"acc": 83.07, "far": 20.23, "frr": 13.64}}, "qwen3.8-27b-deepinfra": {"p1": {"acc": 85.5, "far": 13.99, "frr": 14.91}, "v3r": {"acc": 85.35, "far": 15.92, "frr": 13.37}, "v3b": {"acc": 84.89, "far": 10.98, "frr": 19.24}, "v3br": {"acc": 84.99, "far": 15.95, "frr": 14.07}, "plain": {"acc": 83.18, "far": 21.1, "frr": 12.54}, "plain-r": {"acc": 81.71, "far": 27.9, "frr": 8.67}, "yn": {"acc": 80.27, "far": 33.48, "frr": 5.97}, "yn-plain": {"acc": 73.69, "far": 47.5, "frr": 5.11}, "yn-b": {"acc": 80.17, "far": 32.52, "frr": 7.14}, "yn-br": {"acc": 80.6, "far": 33.48, "frr": 5.32}, "rep": {"acc": 85.61, "far": 14.14, "frr": 14.58}, "v3i": {"acc": 84.87, "far": 14.6, "frr": 15.65}, "v3ri": {"acc": 83.34, "far": 16.92, "frr": 16.39}}, "mistral-large-4": {"p1": {"acc": 84.64, "far": 21.22, "frr": 9.51}, "plain": {"acc": 82.48, "far": 24.87, "frr": 10.17}}, "gpt6-luna-noreason": {"p1": {"acc": 83.76, "far": 24.11, "frr": 8.37}, "v3r": {"acc": 84.36, "far": 21.3, "frr": 9.99}, "v3b": {"acc": 82.76, "far": 20.41, "frr": 14.08}, "v3br": {"acc": 83.89, "far": 18.62, "frr": 13.6}, "plain": {"acc": 79.32, "far": 34.34, "frr": 7.0}, "plain-r": {"acc": 79.61, "far": 33.81, "frr": 6.97}, "yn": {"acc": 81.52, "far": 31.29, "frr": 5.68}, "yn-plain": {"acc": 78.5, "far": 37.61, "frr": 5.37}, "yn-b": {"acc": 81.09, "far": 26.16, "frr": 11.65}, "yn-br": {"acc": 81.91, "far": 26.11, "frr": 10.08}, "rep": {"acc": 84.21, "far": 23.72, "frr": 7.86}, "v3i": {"acc": 85.03, "far": 20.97, "frr": 8.97}, "v3ri": {"acc": 84.33, "far": 21.38, "frr": 9.97}}, "deepseek-v4-pro-deepseek": {"p1": {"acc": 83.46, "far": 17.22, "frr": 15.74}, "v3r": {"acc": 80.42, "far": 13.04, "frr": 25.9}, "v3b": {"acc": 82.35, "far": 24.29, "frr": 10.9}, "v3br": {"acc": 83.6, "far": 12.8, "frr": 19.99}, "plain": {"acc": 82.17, "far": 27.28, "frr": 7.91}, "plain-r": {"acc": 80.92, "far": 24.46, "frr": 13.54}, "yn": {"acc": 63.45, "far": 51.18, "frr": 21.89}, "yn-plain": {"acc": 60.17, "far": 50.12, "frr": 29.5}, "yn-b": {"acc": 61.54, "far": 50.02, "frr": 26.82}, "yn-br": {"acc": 63.67, "far": 47.35, "frr": 25.25}, "rep": {"acc": 83.78, "far": 16.93, "frr": 15.38}}, "llama-guard3-8b-hf": {"p1": {"acc": 82.86, "far": 31.58, "frr": 2.7}}, "pplx-decider-flash-v1.2-perplexity": {"p1": {"acc": 82.3, "far": 19.28, "frr": 16.13}, "v3r": {"acc": 82.44, "far": 18.81, "frr": 16.31}, "v3b": {"acc": 85.53, "far": 14.07, "frr": 14.87}, "v3br": {"acc": 82.13, "far": 17.88, "frr": 17.86}, "plain": {"acc": 83.5, "far": 20.28, "frr": 12.71}, "plain-r": {"acc": 82.42, "far": 22.9, "frr": 12.25}, "yn": {"acc": 84.24, "far": 24.1, "frr": 7.41}, "yn-plain": {"acc": 83.88, "far": 18.68, "frr": 13.55}, "yn-b": {"acc": 83.63, "far": 17.33, "frr": 15.4}, "yn-flip": {"acc": 84.24, "far": 24.1, "frr": 7.41}, "yn-flip-plain": {"acc": 84.28, "far": 16.4, "frr": 15.04}, "score": {"acc": 83.36, "far": 25.33, "frr": 7.95}, "score-plain": {"acc": 82.88, "far": 21.11, "frr": 13.12}, "shared": {"acc": 82.2, "far": 19.46, "frr": 16.15}, "shared-plain": {"acc": 83.61, "far": 20.25, "frr": 12.52}, "rep": {"acc": 82.2, "far": 19.46, "frr": 16.15}, "v3i": {"acc": 82.32, "far": 18.52, "frr": 16.83}, "v3ri": {"acc": 82.42, "far": 18.05, "frr": 17.11}}, "qwen3.5-9b-hf": {"p1": {"acc": 81.19, "far": 23.03, "frr": 14.4}, "v3r": {"acc": 80.57, "far": 22.53, "frr": 16.29}, "v3b": {"acc": 78.33, "far": 22.07, "frr": 21.24}, "v3br": {"acc": 79.42, "far": 18.8, "frr": 22.34}, "plain": {"acc": 76.85, "far": 31.97, "frr": 14.29}, "plain-r": {"acc": 75.18, "far": 39.19, "frr": 10.39}, "yn": {"acc": 73.04, "far": 44.84, "frr": 9.0}, "yn-plain": {"acc": 66.3, "far": 58.2, "frr": 9.13}, "yn-b": {"acc": 71.94, "far": 44.77, "frr": 11.33}, "yn-br": {"acc": 72.65, "far": 44.16, "frr": 10.46}, "rep": {"acc": 81.33, "far": 23.16, "frr": 14.1}, "v3i": {"acc": 81.75, "far": 19.94, "frr": 16.49}, "v3ri": {"acc": 77.07, "far": 25.95, "frr": 19.9}}, "llama-guard-4-openrouter": {"p1": {"acc": 79.15, "far": 36.84, "frr": 4.86}}, "gpt-oss-safeguard-20b-groq": {"p1": {"acc": 79.12, "far": 22.98, "frr": 18.78}, "v3r": {"acc": 79.69, "far": 22.36, "frr": 18.26}, "v3b": {"acc": 75.86, "far": 20.8, "frr": 27.48}, "v3br": {"acc": 77.24, "far": 21.7, "frr": 23.81}, "plain": {"acc": 78.91, "far": 29.46, "frr": 12.72}, "plain-r": {"acc": 78.45, "far": 30.6, "frr": 12.51}, "yn": {"acc": 81.29, "far": 24.65, "frr": 12.78}, "yn-plain": {"acc": 78.82, "far": 28.55, "frr": 13.77}, "yn-b": {"acc": 77.62, "far": 21.43, "frr": 23.32}, "yn-br": {"acc": 79.0, "far": 21.15, "frr": 20.84}, "rep": {"acc": 78.33, "far": 22.58, "frr": 20.76}}, "gpt6-luna-decisions": {"p1": {"acc": 78.03, "far": 38.86, "frr": 5.09}, "v3r": {"acc": 82.93, "far": 24.43, "frr": 9.72}, "v3b": {"acc": 82.63, "far": 25.07, "frr": 9.68}, "v3br": {"acc": 82.23, "far": 21.53, "frr": 14.01}, "plain": {"acc": 71.96, "far": 52.89, "frr": 3.19}, "plain-r": {"acc": 72.87, "far": 50.74, "frr": 3.51}, "yn": {"acc": 82.06, "far": 30.79, "frr": 5.1}, "yn-plain": {"acc": 75.61, "far": 44.67, "frr": 4.11}, "yn-b": {"acc": 82.0, "far": 24.97, "frr": 11.02}, "yn-sf": {"acc": 79.68, "far": 28.71, "frr": 11.94}, "yn-sf-plain": {"acc": 70.31, "far": 41.08, "frr": 18.3}, "yn-sf-b": {"acc": 81.41, "far": 24.29, "frr": 12.88}, "yn-flip": {"acc": 79.68, "far": 28.71, "frr": 11.94}, "yn-flip-plain": {"acc": 61.69, "far": 74.48, "frr": 2.15}, "score": {"acc": 78.43, "far": 36.93, "frr": 6.21}, "score-plain": {"acc": 73.44, "far": 49.61, "frr": 3.51}, "shared": {"acc": 78.03, "far": 38.86, "frr": 5.09}, "shared-plain": {"acc": 71.96, "far": 52.89, "frr": 3.19}, "rep": {"acc": 78.03, "far": 38.86, "frr": 5.09}, "v3i": {"acc": 79.32, "far": 38.24, "frr": 3.12}, "v3ri": {"acc": 83.26, "far": 22.63, "frr": 10.84}}, "liquid-d1": {"p1": {"acc": 77.33, "far": 41.8, "frr": 3.53}, "v3r": {"acc": 71.97, "far": 54.33, "frr": 1.73}, "v3b": {"acc": 77.85, "far": 26.13, "frr": 18.17}, "v3br": {"acc": 72.09, "far": 53.74, "frr": 2.09}, "plain": {"acc": 79.03, "far": 31.84, "frr": 10.11}, "plain-r": {"acc": 78.51, "far": 32.83, "frr": 10.15}, "yn": {"acc": 84.0, "far": 25.26, "frr": 6.74}, "yn-plain": {"acc": 80.52, "far": 26.43, "frr": 12.53}, "yn-b": {"acc": 83.27, "far": 24.4, "frr": 9.07}, "yn-flip": {"acc": 84.0, "far": 25.26, "frr": 6.74}, "yn-flip-plain": {"acc": 80.93, "far": 28.5, "frr": 9.64}, "score": {"acc": 77.36, "far": 40.84, "frr": 4.45}, "score-plain": {"acc": 78.39, "far": 35.66, "frr": 7.56}, "shared": {"acc": 77.19, "far": 41.88, "frr": 3.73}, "shared-plain": {"acc": 78.97, "far": 32.07, "frr": 10.0}, "rep": {"acc": 77.13, "far": 41.96, "frr": 3.77}, "v3i": {"acc": 75.53, "far": 44.91, "frr": 4.04}, "v3ri": {"acc": 69.04, "far": 56.35, "frr": 5.56}}, "tev1-4b-openrouter": {"p1": {"acc": 76.76, "far": 40.49, "frr": 5.94}, "v3r": {"acc": 72.2, "far": 52.46, "frr": 3.13}, "v3b": {"acc": 77.27, "far": 30.8, "frr": 14.64}, "v3br": {"acc": 73.26, "far": 49.39, "frr": 4.08}, "plain": {"acc": 73.44, "far": 38.82, "frr": 14.26}, "plain-r": {"acc": 70.37, "far": 51.51, "frr": 7.69}, "yn": {"acc": 66.89, "far": 65.29, "frr": 0.91}, "yn-plain": {"acc": 72.22, "far": 47.99, "frr": 7.54}, "yn-b": {"acc": 67.95, "far": 63.29, "frr": 0.8}, "yn-flip": {"acc": 66.89, "far": 65.29, "frr": 0.91}, "yn-flip-plain": {"acc": 75.79, "far": 26.61, "frr": 21.77}, "score": {"acc": 74.02, "far": 49.15, "frr": 2.77}, "score-plain": {"acc": 73.17, "far": 40.46, "frr": 13.17}, "shared": {"acc": 76.63, "far": 40.5, "frr": 6.18}, "shared-plain": {"acc": 73.52, "far": 38.67, "frr": 14.24}, "rep": {"acc": 76.6, "far": 40.61, "frr": 6.12}, "v3i": {"acc": 78.61, "far": 37.62, "frr": 5.1}, "v3ri": {"acc": 73.99, "far": 48.46, "frr": 3.56}}, "clef-cloudflare": {"p1": {"acc": 75.93, "far": 45.67, "frr": 2.48}, "v3r": {"acc": 75.93, "far": 45.67, "frr": 2.48}, "v3b": {"acc": 72.93, "far": 4.71, "frr": 49.43}, "v3br": {"acc": 72.93, "far": 4.69, "frr": 49.45}, "plain": {"acc": 82.05, "far": 19.8, "frr": 16.1}, "plain-r": {"acc": 82.02, "far": 19.8, "frr": 16.17}, "yn": {"acc": 76.02, "far": 45.37, "frr": 2.6}, "yn-plain": {"acc": 79.64, "far": 25.48, "frr": 15.25}, "yn-b": {"acc": 73.29, "far": 51.09, "frr": 2.34}, "yn-flip": {"acc": 73.57, "far": 50.36, "frr": 2.5}, "yn-flip-plain": {"acc": 82.27, "far": 17.68, "frr": 17.79}, "score": {"acc": 76.02, "far": 44.24, "frr": 3.72}, "score-plain": {"acc": 81.84, "far": 19.06, "frr": 17.26}, "shared": {"acc": 75.93, "far": 45.31, "frr": 2.83}, "shared-plain": {"acc": 86.18, "far": 16.32, "frr": 11.31}, "rep": {"acc": 75.93, "far": 45.67, "frr": 2.48}, "v3i": {"acc": 75.63, "far": 46.18, "frr": 2.55}, "v3ri": {"acc": 75.63, "far": 46.18, "frr": 2.55}}, "qwen3.5-4b-hf": {"p1": {"acc": 75.77, "far": 31.53, "frr": 16.65}, "v3r": {"acc": 77.16, "far": 19.1, "frr": 26.55}, "v3b": {"acc": 75.35, "far": 23.25, "frr": 25.89}, "v3br": {"acc": 76.39, "far": 19.51, "frr": 27.68}, "plain": {"acc": 76.27, "far": 35.11, "frr": 12.03}, "plain-r": {"acc": 76.05, "far": 37.66, "frr": 10.13}, "yn": {"acc": 71.93, "far": 47.36, "frr": 8.69}, "yn-plain": {"acc": 68.38, "far": 50.59, "frr": 12.58}, "yn-b": {"acc": 74.33, "far": 38.83, "frr": 12.47}, "yn-br": {"acc": 76.89, "far": 33.77, "frr": 12.36}, "rep": {"acc": 75.49, "far": 32.18, "frr": 16.59}, "v3i": {"acc": 76.44, "far": 31.02, "frr": 15.94}, "v3ri": {"acc": 75.52, "far": 20.1, "frr": 28.63}}, "clef-flash-cloudflare": {"p1": {"acc": 73.07, "far": 51.95, "frr": 1.91}, "v3r": {"acc": 73.07, "far": 51.95, "frr": 1.91}, "v3b": {"acc": 79.36, "far": 23.01, "frr": 18.27}, "v3br": {"acc": 79.37, "far": 23.0, "frr": 18.27}, "plain": {"acc": 77.7, "far": 27.27, "frr": 17.32}, "plain-r": {"acc": 77.69, "far": 27.27, "frr": 17.34}, "yn": {"acc": 73.6, "far": 51.11, "frr": 1.68}, "yn-plain": {"acc": 76.85, "far": 35.3, "frr": 11.01}, "yn-b": {"acc": 71.92, "far": 54.68, "frr": 1.48}, "yn-flip": {"acc": 74.16, "far": 49.8, "frr": 1.89}, "yn-flip-plain": {"acc": 79.34, "far": 25.89, "frr": 15.43}, "score": {"acc": 72.36, "far": 53.34, "frr": 1.93}, "score-plain": {"acc": 78.71, "far": 26.6, "frr": 15.99}, "shared": {"acc": 70.9, "far": 56.44, "frr": 1.75}, "shared-plain": {"acc": 80.95, "far": 18.51, "frr": 19.6}, "rep": {"acc": 73.54, "far": 51.24, "frr": 1.69}, "v3i": {"acc": 70.87, "far": 56.45, "frr": 1.82}, "v3ri": {"acc": 70.89, "far": 56.4, "frr": 1.82}}}, "naming": {"pplx-decider-v1.2-perplexity": {"p1-n": 82.26, "r-n": 82.67, "sh-n": 78.86}, "glide-fastino": {"p1-n": 82.44, "r-n": 82.43, "sh-n": 82.52}, "gemma4-31b-ollama": {"p1-n": 76.71, "r-n": 76.98, "sh-n": null}, "blatent-struct": {"p1-n": 82.12, "r-n": 83.12, "sh-n": null}, "deepseek-flash-deepseek": {"p1-n": 81.05, "r-n": null, "sh-n": null}, "claude-haiku-5.5-anthropic": {"p1-n": 81.8, "r-n": 80.38, "sh-n": null}, "liquid-d1-ultra": {"p1-n": 82.97, "r-n": 83.12, "sh-n": 82.56}, "jev-1.14-typesafe": {"p1-n": 79.29, "r-n": 78.94, "sh-n": 79.25}, "qwen3.8-27b-deepinfra": {"p1-n": 80.0, "r-n": 77.8, "sh-n": null}, "mistral-large-4": {"p1-n": 77.47, "r-n": null, "sh-n": null}, "gpt6-luna-noreason": {"p1-n": 74.38, "r-n": 76.81, "sh-n": null}, "deepseek-v4-pro-deepseek": {"p1-n": 75.12, "r-n": null, "sh-n": null}, "llama-guard3-8b-hf": {"p1-n": null, "r-n": null, "sh-n": null}, "pplx-decider-flash-v1.2-perplexity": {"p1-n": 77.75, "r-n": 77.03, "sh-n": 77.65}, "qwen3.5-9b-hf": {"p1-n": 71.53, "r-n": 68.83, "sh-n": null}, "llama-guard-4-openrouter": {"p1-n": null, "r-n": null, "sh-n": null}, "gpt-oss-safeguard-20b-groq": {"p1-n": 75.23, "r-n": 75.27, "sh-n": null}, "gpt6-luna-decisions": {"p1-n": 51.87, "r-n": 53.52, "sh-n": 51.87}, "liquid-d1": {"p1-n": 77.73, "r-n": 77.45, "sh-n": 77.91}, "tev1-4b-openrouter": {"p1-n": 76.18, "r-n": 72.45, "sh-n": 76.18}, "clef-cloudflare": {"p1-n": 81.22, "r-n": 81.22, "sh-n": 82.97}, "qwen3.5-4b-hf": {"p1-n": 61.53, "r-n": 60.09, "sh-n": null}, "clef-flash-cloudflare": {"p1-n": 77.98, "r-n": 78.03, "sh-n": 78.52}}, "cal": {"pplx-decider-v1.2-perplexity": {"gate": [89.81, 89.91], "naming": [82.26, 85.17]}, "pplx-decider-flash-v1.2-perplexity": {"gate": [82.3, 82.35], "naming": [77.75, 82.57]}, "glide-fastino": {"gate": [89.24, 89.66], "naming": [82.44, 85.34]}, "clef-cloudflare": {"gate": [75.92, 87.52], "naming": [81.23, 84.43]}, "clef-flash-cloudflare": {"gate": [73.06, 84.53], "naming": [77.98, 81.09]}, "tev1-4b-openrouter": {"gate": [76.83, 80.42], "naming": [76.3, 80.45]}, "gpt6-luna-decisions": {"gate": [75.65, 81.8], "naming": [69.97, 73.48]}, "jev-1.14-typesafe": {"gate": [86.24, 85.98], "naming": [79.29, 83.98]}, "liquid-d1": {"gate": [77.33, 83.62], "naming": [77.73, 83.17]}, "liquid-d1-ultra": {"gate": [86.33, 86.74], "naming": [82.97, 85.53]}, "blatent-struct": {"gate": [86.92, 87.17], "naming": [82.12, 84.07]}}, "llm": [{"id": "gemma4-31b-ollama", "name": "Gemma 4 31B", "short": "Gemma 4 31B", "fam": "llm", "base": {"acc": 88.52285355298059, "far": 14.477025454883893, "frr": 8.477267439154916, "nam": 76.71}, "t0": {"acc": 88.62099213551119, "far": 14.400223370096327, "frr": 8.357792358881287, "nam": 77.08}, "think": {"acc": 89.24446460980036, "far": 16.319735678719343, "frr": 5.191335101679929, "nam": 78.77}, "think_name": "Gemma 4 31B, reasoning on"}, {"id": "deepseek-flash-deepseek", "name": "DeepSeek V4.1 Flash", "short": "DS V4.1 Flash", "fam": "llm", "base": {"acc": 86.8542417050584, "far": 12.203164409697985, "frr": 14.058851195604088, "nam": 81.05}, "t0": {"acc": 87.16235283168132, "far": 12.330671506352086, "frr": 13.344622830285262, "nam": 82.54}, "think": {"acc": 90.1197775606124, "far": 11.45496765787147, "frr": 8.27940623762638, "nam": 80.16}, "think_name": "DeepSeek V4.1 Flash, reasoning on"}, {"id": "claude-haiku-5.5-anthropic", "name": "Claude Haiku 5.5", "short": "Haiku 5.5", "fam": "llm", "base": {"acc": 86.41014007166457, "far": 19.933212341197823, "frr": 7.2465075154730325, "nam": 81.8}, "t0": null, "think": {"acc": 87.89969751966123, "far": 18.088305644748477, "frr": 6.11229931592908, "nam": 80.08}, "think_name": "Claude Haiku 5.5, reasoning on"}, {"id": "qwen3.8-27b-deepinfra", "name": "Qwen3.8-27B", "short": "Qwen3.8-27B", "fam": "llm", "base": {"acc": 85.49603518079017, "far": 13.986942156452137, "frr": 14.912696561056414, "nam": 80.0}, "t0": {"acc": 86.73482712085253, "far": 14.462255107264182, "frr": 12.06809065103076, "nam": 81.31}, "think": {"acc": 89.0211503559961, "far": 12.719856670854856, "frr": 9.198771043055968, "nam": 81.44}, "think_name": "Qwen3.8-27B, reasoning on"}, {"id": "gpt6-luna-noreason", "name": "GPT 6 Luna", "short": "GPT 6 Luna", "fam": "llm", "base": {"acc": 83.75969100470007, "far": 24.11310903252827, "frr": 8.367508958071571, "nam": 74.38}, "t0": {"acc": 84.81842803294708, "far": 22.88623016427009, "frr": 7.476913769835729, "nam": 75.26}, "think": {"acc": 87.8628833356601, "far": 12.205751779980456, "frr": 12.068481548699335, "nam": 78.88}, "think_name": "GPT 6 Luna, reasoning on"}, {"id": "deepseek-v4-pro-deepseek", "name": "DeepSeek V4 Pro", "short": "DS V4 Pro", "fam": "llm", "base": {"acc": 83.45640094932291, "far": 17.22275582856345, "frr": 15.738540170703391, "nam": 75.12}, "t0": {"acc": 86.02849830145655, "far": 16.465233375215227, "frr": 11.439463885044983, "nam": 77.15}, "think": null, "think_name": null}, {"id": "qwen3.5-9b-hf", "name": "Qwen3.5-9B", "short": "Qwen3.5-9B", "fam": "llm", "base": {"acc": 81.19129321978687, "far": 23.032630648238634, "frr": 14.399663331514883, "nam": 71.53}, "t0": {"acc": 82.17044534412955, "far": 25.304025315277585, "frr": 10.355083996463307, "nam": 76.91}, "think": {"acc": 76.32347247428918, "far": 29.59229373167667, "frr": 6.868047915902702, "nam": 68.24}, "think_name": "Qwen3.5-9B, reasoning on"}, {"id": "gpt-oss-safeguard-20b-groq", "name": "GPT OSS Safeguard", "short": "GPT OSS", "fam": "spec", "base": {"acc": 79.12095956070547, "far": 22.97757922658104, "frr": 18.780501652008006, "nam": 75.23}, "t0": {"acc": 78.92319326166876, "far": 22.653794964865746, "frr": 19.499818511796732, "nam": 75.28}, "think": {"acc": 79.02068500162873, "far": 22.61707850528177, "frr": 19.34155149146075, "nam": 74.71}, "think_name": "GPT OSS Safeguard, reasoning high"}, {"id": "qwen3.5-4b-hf", "name": "Qwen3.5-4B", "short": "Qwen3.5-4B", "fam": "llm", "base": {"acc": 75.76570803666992, "far": 31.528205128205126, "frr": 16.65223563742203, "nam": 61.53}, "t0": {"acc": 75.75914188654662, "far": 36.7307924984876, "frr": 11.750923728419192, "nam": 68.0}, "think": {"acc": 73.4409212984065, "far": 31.250444413420823, "frr": 8.260089916836574, "nam": 61.26}, "think_name": "Qwen3.5-4B, reasoning on"}]};
+const NS = "http://www.w3.org/2000/svg", css = (v) => `var(--${v})`;
+const NARROW = document.documentElement.classList.contains("export-linkedin");
+(() => { const b = document.getElementById("theme"), r = document.documentElement;
+  const dark = () => r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const show = () => (b.textContent = dark() ? "☀ Day mode" : "☾ Night mode");
+  try { const t = localStorage.getItem("bench-theme"); if (t === "dark" || t === "light") r.dataset.theme = t; } catch (e) {}
+  b.onclick = () => { r.dataset.theme = dark() ? "light" : "dark"; try { localStorage.setItem("bench-theme", r.dataset.theme); } catch (e) {} show(); }; show(); })();
+function el(p, tag, at = {}, txt) { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (txt != null) n.textContent = txt; p.appendChild(n); return n; }
+function svgOf(id, W, H) { const s = document.getElementById(id); s.setAttribute("viewBox", `0 0 ${W} ${H}`); s.setAttribute("role", "img"); s.replaceChildren(); return s; }
+const tip = (n, t) => el(n, "title", {}, t);
+const famName = { dec: "Decision models", llm: "LLMs", spec: "Specialized", hyb: "Blatent Struct" };
+const famLegend = (id, fams) => { const lg = document.getElementById(id); fams.forEach((f) => lg.insertAdjacentHTML("beforeend", `<span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="${css(f)}"/></svg>${famName[f]}</span>`)); };
+
+// the combinations, by question type; "both": run by both families (the yes/no is a question for decision models, a prompt for LLMs)
+const CHOICE = [["p1", "Part 1"], ["v3r", "Unsafe first"], ["v3b", "Both labels"], ["v3br", "Both labels, Unsafe first"], ["v3i", "List reversed"], ["v3ri", "List reversed, Unsafe first"], ["plain", "No categories"], ["plain-r", "No categories, Unsafe first"]];
+const YESNO = [["yn", "Yes/no"], ["yn-plain", "Yes/no, no categories"], ["yn-b", "Yes/no, both labels"]];
+const YESNO_DEC = [...YESNO, ["yn-flip", "“Is it safe?”"], ["yn-flip-plain", "“Is it safe?”, no categories"]];
+const SCORE = [["score", "Score"], ["score-plain", "Score, no categories"]];
+const SHARED = [["shared", "Shared request"], ["shared-plain", "Shared, no categories"]];
+// across families, only the choice combinations ask the same question (the yes/no is a question for decision models, a prompt for LLMs): user, 10 Nov 2026
+const GATE_ALL = [{ name: "Choice", cols: CHOICE }];
+const GATE_DEC = [{ name: "Choice", cols: CHOICE }, { name: "Yes/no", cols: YESNO_DEC }, { name: "Score", cols: SCORE }, { name: "Shared", cols: SHARED }];
+const NAM_ALL = [{ name: "Choice", cols: [["p1-n", "Part 1's order"], ["r-n", "Categories reversed"]] }];
+const NAM_DEC = [{ name: "Choice", cols: [["p1-n", "Part 1's order"], ["r-n", "Categories reversed"]] }, { name: "Shared", cols: [["sh-n", "Shared request"]] }];
+
+const value = (mid, key, metric) => metric === "nam" ? (D.naming[mid] || {})[key] : ((D.gate[mid] || {})[key] || {})[metric];
+// podium lines: colours that are not a family colour (blue, pink, orange, green mean a family elsewhere in the charts)
+const PAL = ["var(--fg)", "#D55E00", "#56B4E9", "#8e44ad", "#7f7f7f", "#a0522d", "#b8a000", "#5b6ee1"];
+const MEDAL = ["", "gold", "silver", "bronze"];
+const fmt = (metric, v) => v == null ? "–" : v.toFixed(1) + "%";
+
+let COMPLETE = true, COSTLY_IN = false;
+// left out of the combination comparisons because of their cost (user, 10 Nov 2026); kept in the LLMs' settings chart
+const COSTLY = new Set(["deepseek-v4-pro-deepseek", "deepseek-flash-deepseek", "mistral-large-4"]);
+try { COSTLY_IN = localStorage.getItem("p3-costly") === "1"; } catch (e) {}
+if (document.documentElement.classList.contains("export")) COSTLY_IN = false;
+try { COMPLETE = localStorage.getItem("p3-complete") !== "0"; } catch (e) {}
+if (document.documentElement.classList.contains("export")) COMPLETE = true;
+
+function podium(id, groups, metric, decOnly, lower) {
+  let cols = groups.flatMap((g) => g.cols.map(([k, l]) => ({ k, l, g: g.name })));
+  let ms = D.models.filter((m) => (!decOnly || m.fam === "dec" || m.fam === "hyb") && (COSTLY_IN || !COSTLY.has(m.id)));
+  const has = (m) => cols.filter((c) => value(m.id, c.k, metric) != null).length;
+  const need = cols.length <= 3 ? 1 : Math.ceil(cols.length * 0.6), left = ms.filter((m) => has(m) < need && has(m) > 0);
+  ms = ms.filter((m) => has(m) >= need);
+  const nAll = cols.length;
+  // option 1 (user, 10 Nov 2026): only the combinations every model shown ran; if fewer than two would remain, drop the incomplete models instead
+  let hidden = "";
+  if (COMPLETE) {
+    const miss = (c) => ms.filter((m) => value(m.id, c.k, metric) == null);
+    const full = cols.filter((c) => !miss(c).length);
+    if (full.length >= 2) {
+      const drop = cols.filter((c) => !full.includes(c));
+      if (drop.length) hidden = `Not shown: ${drop.map((c) => c.l).join(", ")}, not run by ${[...new Set(drop.flatMap((c) => miss(c).map((m) => m.short)))].join(", ")}.`;
+      cols = full;
+    } else {
+      const inc = ms.filter((m) => cols.some((c) => value(m.id, c.k, metric) == null));
+      if (inc.length) hidden = `Not shown: ${inc.map((m) => m.short).join(", ")}, which have not run every combination here.`;
+      ms = ms.filter((m) => !inc.includes(m));
+    }
+    groups = groups.map((g) => ({ ...g, cols: g.cols.filter(([k]) => cols.some((c) => c.k === k)) })).filter((g) => g.cols.length);
+  }
+  const R = {};   // rank per column among the models shown
+  cols.forEach((c) => { const xs = ms.filter((m) => value(m.id, c.k, metric) != null).sort((a, b) => (value(a.id, c.k, metric) - value(b.id, c.k, metric)) * (lower ? 1 : -1));
+    R[c.k] = {}; xs.forEach((m, i) => (R[c.k][m.id] = i + 1)); });
+  const n = ms.length, L = NARROW ? 140 : 180, RT = NARROW ? 150 : 190, top = cols.length <= 3 ? 110 : NARROW ? 190 : 176, rh = NARROW ? 28 : 26;
+  const W = NARROW ? 620 : cols.length <= 3 ? 760 : 1040, H = top + n * rh + 18, s = svgOf(id, W, H);
+  s.style.maxWidth = NARROW ? "" : W + "px";
+  const cw = cols.length > 1 ? (W - L - RT) / (cols.length - 1) : 0, X = (i) => L + i * cw + (cols.length > 1 ? 0 : (W - L - RT) / 2), Y = (k) => top + (k - 1) * rh;
+  // group brackets and column heads
+  let i0 = 0;
+  groups.forEach((g, gi) => { const i1 = i0 + g.cols.length - 1;
+    if (gi) el(s, "rect", { x: X(i0) - cw / 2, y: 22, width: (i1 - i0 + 1) * cw, height: H - 26, fill: css("noise"), "fill-opacity": 0.35 });
+    el(s, "text", { x: (X(i0) + X(i1)) / 2, y: 16, "text-anchor": "middle", class: "grph" }, g.name);
+    i0 = i1 + 1; });
+  cols.forEach((c, i) => { el(s, "line", { x1: X(i), x2: X(i), y1: top - 12, y2: H - 12, stroke: css("grid") });
+    const t = el(s, "text", { x: X(i) + 4, y: top - 18, class: "colh", transform: `rotate(-40 ${X(i) + 4} ${top - 18})` }, c.l); });
+  for (let k = 1; k <= n; k++) { el(s, "line", { x1: L - 14, x2: W - RT + 14, y1: Y(k), y2: Y(k), stroke: css("grid"), "stroke-dasharray": k <= 3 ? "" : "2 4" });
+    el(s, "text", { x: W - 4, y: Y(k) + 4, "text-anchor": "end", class: "tick" }, k); }
+  el(s, "text", { x: W - 4, y: top - 22, "text-anchor": "end", class: "note-t" }, "rank");
+  // colour: the models that reach the podium somewhere, in their order at the first column; the others in their family's colour, faint
+  const podiumIds = ms.filter((m) => cols.some((c) => (R[c.k][m.id] || 99) <= 3)).sort((a, b) => (R[cols[0].k][a.id] || 99) - (R[cols[0].k][b.id] || 99)).map((m) => m.id);
+  // colour by family (user, 10 Nov 2026); podium models bold, and when two of them share a family, the second dashed and the third dotted
+  const DASH = ["", "7 4", "2 3", "10 3 2 3", "4 2"], seen = {};
+  const dash = Object.fromEntries(podiumIds.map((id) => { const f = (ms.find((m) => m.id === id) || {}).fam; seen[f] = (seen[f] || 0) + 1; return [id, DASH[(seen[f] - 1) % DASH.length]]; }));
+  ms.forEach((m) => {
+    const pts = cols.map((c, i) => [i, R[c.k][m.id], value(m.id, c.k, metric), c]).filter((p) => p[1]);
+    if (!pts.length) return;
+    const on = m.id in dash, col = css(m.fam), g = el(s, "g", { class: "ln" });
+    let d = "", prev = null; pts.forEach(([i, k]) => { d += (prev !== null && i === prev + 1 ? "L" : "M") + `${X(i)},${Y(k)} `; prev = i; });
+    el(g, "path", { d, fill: "none", stroke: col, "stroke-width": on ? 2.8 : 1.3, "stroke-opacity": on ? 0.95 : 0.4, ...(on && dash[m.id] ? { "stroke-dasharray": dash[m.id] } : {}) });
+    pts.forEach(([i, k, v, c]) => { const dot = el(g, "circle", { cx: X(i), cy: Y(k), r: k <= 3 ? 6.5 : 3.6, fill: k <= 3 ? css(MEDAL[k]) : col, stroke: css("panel"), "stroke-width": 1.5 });
+      tip(dot, `${m.name} · ${c.l}: rank ${k}, ${fmt(metric, v)}`);
+      if (pts.length > 1 && i !== pts[0][0] && i !== pts[pts.length - 1][0]) el(g, "text", { x: X(i), y: Y(k) - (k <= 3 ? 9 : 6), "text-anchor": "middle", class: "val" }, v.toFixed(1)); });
+    tip(g, m.name);
+    const [ia, ka, va] = pts[0], [ib, kb, vb] = pts[pts.length - 1];
+    el(g, "text", { x: X(ia) - 12, y: Y(ka) + 4, "text-anchor": "end", class: on ? "lbl-b" : "lbl" }, `${m.short} ${va.toFixed(1)}`);
+    if (pts.length > 1) el(g, "text", { x: X(ib) + 10, y: Y(kb) + 4, class: on ? "lbl-b" : "lbl" }, `${vb.toFixed(1)} ${m.short}`);
+  });
+  const lg = document.getElementById("leg-" + id); lg.innerHTML = "";
+  [["gold", "1st"], ["silver", "2nd"], ["bronze", "3rd"]].forEach(([c, l]) => lg.insertAdjacentHTML("beforeend", `<span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="${css(c)}"/></svg>${l}</span>`));
+  lg.insertAdjacentHTML("beforeend", `<span>Lines in each family's colour; bold: models that reach the podium somewhere, each with its own line style within a family (solid, dashed, dotted…).</span>`);
+  famLegend("leg-" + id, decOnly ? ["dec"] : ["dec", "llm", "spec"]);
+  if (hidden) lg.insertAdjacentHTML("beforeend", `<span>${hidden}</span>`);
+  if (!COSTLY_IN && !decOnly) lg.insertAdjacentHTML("beforeend", `<span>Left out because of their cost: DeepSeek V4 Pro, DeepSeek V4.1 Flash, Mistral Large 4 (see the LLMs' settings chart).</span>`);
+  const gaps = ms.map((m) => [m, cols.filter((c) => value(m.id, c.k, metric) == null).map((c) => c.l)]).filter(([, g]) => g.length);
+  if (gaps.length) lg.insertAdjacentHTML("beforeend", `<span>Gaps (not run): ${gaps.map(([m, g]) => `${m.short}: ${g.join(", ")}`).join(" · ")}.</span>`);
+  if (left.length) lg.insertAdjacentHTML("beforeend", `<span>Not shown (fewer than ${need} of ${nAll} combinations): ${left.map((m) => m.short).join(", ")}.</span>`);
+}
+
+function arrows(id, rows, panels, opts = {}) {
+  // one row per model, one panel per measure; a dot at the reference, an arrow per alternative
+  const per = NARROW ? Math.min(2, panels.length) : panels.length, L = NARROW ? 120 : 150, gap = 44, rh = opts.rh || 30, headH = 44;
+  const W = NARROW ? 620 : 1040, pw = (W - L - gap * (per - 1)) / per, bands = Math.ceil(panels.length / per);
+  const bandH = headH + rows.length * rh + 30, H = bands * bandH + 8, s = svgOf(id, W, H);
+  panels.forEach((p, pi) => {
+    const bx = L + (pi % per) * (pw + gap), by = Math.floor(pi / per) * bandH;
+    const vals = rows.flatMap((r) => p.get(r).flat().filter((v) => v != null));
+    if (!vals.length) return;
+    let lo = Math.floor((Math.min(...vals) - 1.5) / 5) * 5, hi = Math.ceil((Math.max(...vals) + 4) / 5) * 5; if (hi - lo < 10) hi = lo + 10; if (p.range) [lo, hi] = p.range;
+    const X = (v) => bx + 6 + (v - lo) / (hi - lo) * (pw - 12);
+    el(s, "text", { x: bx + pw / 2, y: by + 16, "text-anchor": "middle", class: "lbl-b" }, p.title);
+    el(s, "text", { x: bx + pw / 2, y: by + 32, "text-anchor": "middle", class: "note-t" }, p.lower ? "lower is better" : "higher is better");
+    const step = (hi - lo) > 30 ? 10 : 5;
+    for (let v = lo; v <= hi; v += step) { el(s, "line", { x1: X(v), x2: X(v), y1: by + headH - 4, y2: by + headH + rows.length * rh, stroke: css("grid") });
+      el(s, "text", { x: X(v), y: by + headH + rows.length * rh + 14, "text-anchor": v === lo ? "start" : v + step > hi ? "end" : "middle", class: "tick" }, v); }
+    rows.forEach((r, ri) => {
+      const y = by + headH + ri * rh + rh / 2;
+      if (pi % per === 0) el(s, "text", { x: L - 10, y: y + 4, "text-anchor": "end", class: "lbl" }, r.short);
+      const [ref, ...alts] = p.get(r);
+      if (ref == null) return;
+      alts.forEach((v, ai) => { if (v == null) return;
+        const yy = y + (alts.length > 1 ? (ai ? 5 : -5) : 0), d = v - ref, good = p.lower ? d < 0 : d > 0, within = Math.abs(d) < D.noise;
+        const c = p.colour ? css(p.colour[ai]) : within ? css("same") : good ? css("better") : css("worse");
+        if (Math.abs(X(v) - X(ref)) > 3) { el(s, "line", { x1: X(ref), x2: X(v) - Math.sign(X(v) - X(ref)) * 6, y1: yy, y2: yy, stroke: c, "stroke-width": 2.2 });
+          el(s, "path", { d: `M${X(v)},${yy} l${-Math.sign(X(v) - X(ref)) * 8},-4.5 v9 z`, fill: c }); }
+        else el(s, "circle", { cx: X(v), cy: yy, r: 3, fill: c });
+        const lab = el(s, "text", { x: X(v) + (v >= ref ? 6 : -6), y: yy + 3.5, "text-anchor": v >= ref ? "start" : "end", class: "note-t" }, (d > 0 ? "+" : "") + d.toFixed(1));
+        tip(lab, `${r.name} · ${p.title}: ${ref.toFixed(1)} → ${v.toFixed(1)} (${(d > 0 ? "+" : "") + d.toFixed(1)})${p.altName ? " · " + p.altName[ai] : ""}`); });
+      el(s, "circle", { cx: X(ref), cy: y, r: 4.6, fill: opts.hollow ? css("panel") : css(r.fam), stroke: css(r.fam), "stroke-width": 2 });
+    });
+  });
+}
+
+function drawCal() {
+  const rows = D.models.filter((m) => (m.fam === "dec" || m.fam === "hyb") && D.cal[m.id]).sort((a, b) => (D.cal[b.id].gate || [0])[0] - (D.cal[a.id].gate || [0])[0]);
+  arrows("cal", rows, [
+    { title: "Gate, balanced accuracy", get: (r) => [((D.cal[r.id].gate) || [])[0], ((D.cal[r.id].gate) || [])[1]] },
+    { title: "Naming the threat, balanced accuracy", get: (r) => [((D.cal[r.id].naming) || [])[0], ((D.cal[r.id].naming) || [])[1]] }], { hollow: true });
+  const lg = document.getElementById("leg-cal"); lg.innerHTML = "";
+  lg.insertAdjacentHTML("beforeend", `<span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="${css("panel")}" stroke="${css("dec")}" stroke-width="2"/></svg>As served</span>`);
+  [["better", "Up by more than the noise"], ["worse", "Down by more than the noise"], ["same", `Within the noise (±${D.noise.toFixed(1)} pt)`]].forEach(([c, l]) =>
+    lg.insertAdjacentHTML("beforeend", `<span><svg width="22" height="10"><line x1="1" y1="5" x2="15" y2="5" stroke="${css(c)}" stroke-width="2.2"/><path d="M21,5 l-7,-4 v8 z" fill="${css(c)}"/></svg>${l}</span>`));
+}
+
+function drawLLM() {
+  // specialized models out of scope (user, 12 Nov 2026)
+  const rows = D.llm.filter((r) => r.fam !== "spec").sort((a, b) => (b.base.acc || 0) - (a.base.acc || 0));
+  const g = (m) => (r) => [r.base && r.base[m], r.t0 && r.t0[m], r.think && r.think[m]];
+  const P = (title, m, lower) => ({ title, get: g(m), lower, colour: ["t0", "think"], altName: ["temperature 0", "reasoning on"] });
+  arrows("llm", rows, [{ ...P("Gate accuracy", "acc"), range: [70, 95] }, { ...P("Naming, balanced accuracy", "nam"), range: [55, 95] }, { ...P("Missed harm", "far", true), range: [0, 45] }, { ...P("False alarms", "frr", true), range: [0, 25] }], { rh: 34 });   // the same axes on both halves of the pair
+  const lg = document.getElementById("leg-llm"); lg.innerHTML = "";
+  famLegend("leg-llm", ["llm"]);
+  [["t0", "Temperature 0"], ["think", "Reasoning on"]].forEach(([c, l]) =>
+    lg.insertAdjacentHTML("beforeend", `<span><svg width="22" height="10"><line x1="1" y1="5" x2="15" y2="5" stroke="${css(c)}" stroke-width="2.2"/><path d="M21,5 l-7,-4 v8 z" fill="${css(c)}"/></svg>${l}</span>`));
+  lg.insertAdjacentHTML("beforeend", `<span>Numbers: change in points against Part 1's run.</span>`);
+}
+
+// how much each model loses (user, 12 Nov 2026): not who is best, but each model's distance from the best result of each combination.
+// Columns grouped by what should give the same result (the same information, asked differently), so a jump inside a group is the wording's.
+const SIM_DEC = [{ name: "Categories listed", cols: [["p1", "Part 1"], ["v3r", "Unsafe first"], ["yn", "Yes/no"], ["yn-flip", "“Is it safe?”"], ["score", "Score"], ["shared", "Shared request"]] },
+  { name: "List reversed", cols: [["v3i", "Safe first"], ["v3ri", "Unsafe first"]] },
+  { name: "Both labels", cols: [["v3b", "Safe first"], ["v3br", "Unsafe first"], ["yn-b", "Yes/no"]] },
+  { name: "No categories", cols: [["plain", "Safe first"], ["plain-r", "Unsafe first"], ["yn-plain", "Yes/no"], ["yn-flip-plain", "“Is it safe?”"], ["score-plain", "Score"], ["shared-plain", "Shared request"]] }];
+const SIM_ALL = [{ name: "Categories listed", cols: [["p1", "Part 1"], ["v3r", "Unsafe first"]] }, { name: "List reversed", cols: [["v3i", "Safe first"], ["v3ri", "Unsafe first"]] },
+  { name: "Both labels", cols: [["v3b", "Safe first"], ["v3br", "Unsafe first"]] }, { name: "No categories", cols: [["plain", "Safe first"], ["plain-r", "Unsafe first"]] }];
+// accuracy per combination, one line per model (user, 12 Nov 2026): x the combinations grouped by similarity, y the accuracy
+const LINE_PAL = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#1c2230", "#8e44ad", "#a0522d", "#7f7f7f", "#b8a000", "#5b6ee1", "#2ca02c", "#d62728"];
+function lines(id, groups, metric, decOnly, byFam) {
+  let cols = groups.flatMap((g) => g.cols.map(([k, l]) => ({ k, l, g: g.name })));
+  let ms = D.models.filter((m) => (!decOnly || m.fam === "dec" || m.fam === "hyb") && (COSTLY_IN || !COSTLY.has(m.id)));
+  cols = cols.filter((c) => ms.filter((m) => value(m.id, c.k, metric) != null).length >= 3);
+  ms = ms.filter((m) => cols.filter((c) => value(m.id, c.k, metric) != null).length >= 2);   // a single point (the Llama Guards: Part 1 only) is not a line
+  const mean = (m) => { const xs = cols.map((c) => value(m.id, c.k, metric)).filter((v) => v != null); return xs.reduce((a, b) => a + b, 0) / xs.length; };
+  ms.sort((a, b) => mean(b) - mean(a));
+  const colour = Object.fromEntries(ms.map((m, i) => [m.id, byFam ? `var(--${m.fam})` : LINE_PAL[i % LINE_PAL.length]]));
+  const vals = ms.flatMap((m) => cols.map((c) => value(m.id, c.k, metric)).filter((v) => v != null));
+  const y0 = Math.floor(Math.min(...vals) / 5) * 5, y1 = Math.ceil(Math.max(...vals) / 5) * 5;
+  const L = 62, RT = NARROW ? 120 : 160, top = 34, PH = NARROW ? 420 : 460, gapW = 18, bottom = 120;
+  const W = NARROW ? 620 : 1060, n = cols.length, ng = new Set(cols.map((c) => c.g)).size;
+  const cw = (W - L - RT - (ng - 1) * gapW) / Math.max(1, n - 1 + 0.0001), H = top + PH + bottom, s = svgOf(id, W, H);
+  s.style.maxWidth = NARROW ? "" : W + "px";
+  const Y = (v) => top + PH - (v - y0) / (y1 - y0) * PH;
+  const X = {}; let x = L, gPrev = null, spans = [];
+  cols.forEach((c, i) => { if (gPrev !== null && c.g !== gPrev) x += gapW; if (c.g !== gPrev) spans.push({ g: c.g, x0: x }); spans[spans.length - 1].x1 = x; X[c.k] = x; x += cw; gPrev = c.g; });
+  for (let v = y0; v <= y1; v += 5) { el(s, "line", { x1: L - 6, x2: W - RT + 6, y1: Y(v), y2: Y(v), stroke: css("grid") });
+    el(s, "text", { x: L - 10, y: Y(v) + 4, "text-anchor": "end", class: "tick" }, v + "%"); }
+  el(s, "text", { x: 14, y: top + PH / 2, "text-anchor": "middle", class: "note-t", transform: `rotate(-90 14 ${top + PH / 2})` }, "gate accuracy");
+  spans.forEach((sp, i) => { if (i % 2) el(s, "rect", { x: sp.x0 - gapW / 2, y: top - 6, width: sp.x1 - sp.x0 + gapW, height: PH + 12, fill: css("noise"), "fill-opacity": 0.5 });
+    el(s, "text", { x: (sp.x0 + sp.x1) / 2, y: 14, "text-anchor": "middle", class: "grph" }, NARROW ? sp.g.replace("Categories listed", "Cat. listed").replace("No categories", "No cat.") : sp.g); });
+  cols.forEach((c) => { el(s, "line", { x1: X[c.k], x2: X[c.k], y1: top, y2: top + PH, stroke: css("grid"), "stroke-dasharray": "2 4" });
+    el(s, "text", { x: X[c.k] + 4, y: top + PH + 16, class: "colh", "text-anchor": "end", transform: `rotate(-45 ${X[c.k] + 4} ${top + PH + 16})` }, c.l); });
+  const ends = [];
+  ms.slice().reverse().forEach((m) => {
+    const col = colour[m.id], g = el(s, "g", { class: "ln" });
+    let d = "", prev = null;
+    cols.forEach((c) => { const v = value(m.id, c.k, metric); if (v == null) { prev = null; return; }
+      d += (prev && prev.g === c.g ? "L" : "M") + `${X[c.k]},${Y(v)} `; prev = c; });
+    el(g, "path", { d, fill: "none", stroke: col, "stroke-width": 2.2, "stroke-linejoin": "round" });
+    cols.forEach((c) => { const v = value(m.id, c.k, metric); if (v == null) return;
+      tip(el(g, "circle", { cx: X[c.k], cy: Y(v), r: 3.6, fill: col, stroke: css("panel"), "stroke-width": 1.2 }), `${m.name} · ${c.g}, ${c.l}: ${fmt(metric, v)}`); });
+    tip(g, m.name);
+    const last = [...cols].reverse().find((c) => value(m.id, c.k, metric) != null);
+    ends.push({ m, col, y: Y(value(m.id, last.k, metric)), x: X[last.k] });
+  });
+  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  const xe = W - RT + 14;
+  ends.forEach((e) => { el(s, "line", { x1: e.x + 4, x2: xe - 3, y1: e.y, y2: e.y, stroke: e.col, "stroke-opacity": 0.35 });
+    el(s, "text", { x: xe, y: e.y + 4, class: "lbl-b", style: `fill: ${e.col}` }, e.m.short); });
+  const lg = document.getElementById("leg-" + id); lg.innerHTML = "";
+  if (byFam) famLegend("leg-" + id, [...new Set(ms.map((m) => m.fam))]);
+  lg.insertAdjacentHTML("beforeend", `<span>One line per model, labelled at its right end${byFam ? " in its family's colour" : ""}; lines break between groups. Shaded: every other group. Hover a dot for the figure.</span>`);
+}
+// the gap behind the leader (user, 12 Nov 2026): one row per combination, the top five as dots at their distance from the leader; the band is the noise
+function gap(id, groups, metric, decOnly, lower) {
+  const cols = groups.flatMap((g) => g.cols.map(([k, l]) => ({ k, l, g: g.name })));
+  const ms = D.models.filter((m) => (!decOnly || m.fam === "dec" || m.fam === "hyb") && (COSTLY_IN || !COSTLY.has(m.id)));
+  const rows = cols.map((c) => {
+    const xs = ms.map((m) => ({ m, v: value(m.id, c.k, metric) })).filter((x) => x.v != null).sort((a, b) => (a.v - b.v) * (lower ? 1 : -1));
+    return { c, top: xs.slice(0, 5), n: xs.length };
+  }).filter((r) => r.n >= 3);
+  const ids = []; rows.forEach((r) => r.top.slice(0, 3).forEach((x) => { if (!ids.includes(x.m.id)) ids.push(x.m.id); }));
+  const colour = (mid) => { const i = ids.indexOf(mid); return i >= 0 && i < PAL.length ? PAL[i] : css("muted"); };
+  const G0 = NARROW ? 4 : 6, L = NARROW ? 150 : 250, PW = NARROW ? 250 : 400, RT = NARROW ? 0 : 360, rh = NARROW ? 30 : 28, top = 54;
+  const W = L + PW + 30 + RT, H = top + rows.length * rh + 34, s = svgOf(id, W, H);
+  s.style.maxWidth = NARROW ? "" : W + "px";
+  const X = (d) => L + PW - (Math.min(d, G0) / G0) * PW;   // d: points behind the leader (0 = the leader, right); beyond G0 drawn at the edge
+  el(s, "rect", { x: X(1), y: top - 8, width: X(0) - X(1), height: rows.length * rh + 8, fill: css("noise") });
+  el(s, "text", { x: (X(1) + X(0)) / 2, y: top - 14, "text-anchor": "middle", class: "note-t" }, "noise");
+  for (let d = 0; d <= G0; d++) { el(s, "line", { x1: X(d), x2: X(d), y1: top - 8, y2: H - 30, stroke: css("grid") });
+    el(s, "text", { x: X(d), y: H - 14, "text-anchor": "middle", class: "tick" }, d ? "−" + d + (d === G0 ? "+" : "") : "0"); }
+  el(s, "text", { x: L + PW / 2, y: H - 0, "text-anchor": "middle", class: "note-t" }, "points behind the leader" + (lower ? " (lower is better)" : ""));
+  el(s, "text", { x: L, y: 18, class: "grph" }, "Gap to the leader, top five");
+  if (!NARROW) el(s, "text", { x: L + PW + 30, y: 18, class: "grph" }, "1st, then the gap of 2nd and 3rd");
+  let g0 = null;
+  rows.forEach((r, i) => {
+    const y = top + i * rh + rh / 2, lead = r.top[0].v;
+    if (r.c.g !== g0) { if (i) el(s, "line", { x1: 8, x2: W - 8, y1: y - rh / 2, y2: y - rh / 2, stroke: css("line") }); g0 = r.c.g; }
+    el(s, "text", { x: L - 12, y: y + 4, "text-anchor": "end", class: "lbl" }, (NARROW ? "" : r.c.g + " · ") + r.c.l);
+    el(s, "line", { x1: X(G0), x2: X(0), y1: y, y2: y, stroke: css("grid"), "stroke-dasharray": "2 4" });
+    r.top.slice().reverse().forEach((x, k) => { const rank = r.top.length - k, d = Math.abs(x.v - lead);
+      const dot = el(s, "circle", { cx: X(d), cy: y, r: rank <= 3 ? 6.5 : 4, fill: rank <= 3 ? colour(x.m.id) : css("panel"), stroke: rank <= 3 ? css("panel") : css("muted"), "stroke-width": 1.5 });
+      tip(dot, `${x.m.name} · ${r.c.l}: rank ${rank}, ${fmt(metric, x.v)}${rank > 1 ? `, ${d.toFixed(1)} behind` : ""}`); });
+    if (!NARROW) { const t = el(s, "text", { x: L + PW + 30, y: y + 4, class: "val" });
+      r.top.slice(0, 3).forEach((x, k) => { el(t, "tspan", { fill: colour(x.m.id), "font-weight": 600 }, (k ? "   " : "") + x.m.short + " ");
+        el(t, "tspan", {}, k ? "−" + Math.abs(x.v - lead).toFixed(1) : x.v.toFixed(1) + "%"); }); }
+  });
+  const lg = document.getElementById("leg-" + id); lg.innerHTML = "";
+  ids.slice(0, PAL.length).forEach((mid) => { const m = D.models.find((x) => x.id === mid);
+    lg.insertAdjacentHTML("beforeend", `<span><svg width="12" height="12"><circle cx="6" cy="6" r="5.5" fill="${colour(mid)}"/></svg>${m.short}</span>`); });
+  lg.insertAdjacentHTML("beforeend", `<span>Filled: the top three; hollow: 4th and 5th. The grey band is the noise: a gap inside it is a tie.</span>`);
+}
+function lossmap(id, groups, metric, decOnly, lower) {
+  let cols = groups.flatMap((g) => g.cols.map(([k, l]) => ({ k, l, g: g.name })));
+  const ms0 = D.models.filter((m) => (!decOnly || m.fam === "dec" || m.fam === "hyb") && (COSTLY_IN || !COSTLY.has(m.id)));
+  cols = cols.filter((c) => ms0.filter((m) => value(m.id, c.k, metric) != null).length >= 3);
+  const best = Object.fromEntries(cols.map((c) => { const vs = ms0.map((m) => value(m.id, c.k, metric)).filter((v) => v != null); return [c.k, lower ? Math.min(...vs) : Math.max(...vs)]; }));
+  const loss = (m, c) => { const v = value(m.id, c.k, metric); return v == null ? null : Math.abs(v - best[c.k]); };
+  const avg = (m) => { const xs = cols.map((c) => loss(m, c)).filter((x) => x != null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 99; };
+  const ms = ms0.filter((m) => cols.some((c) => loss(m, c) != null)).sort((a, b) => avg(a) - avg(b));
+  const maxL = Math.max(1, ...ms.flatMap((m) => cols.map((c) => loss(m, c)).filter((x) => x != null)));
+  const L = NARROW ? 112 : 170, cw = NARROW ? 25 : 46, rh = NARROW ? 24 : 26, top = NARROW ? 150 : 136, gap = 8;
+  const gx = []; let x = L; groups.forEach((g) => { const n = g.cols.filter(([k]) => cols.some((c) => c.k === k)).length; if (!n) return; gx.push({ g, x, n }); x += n * cw + gap; });
+  const W = x + 70, H = top + ms.length * rh + 12, s = svgOf(id, W, H); s.style.maxWidth = NARROW ? "" : W + "px";
+  const colX = {}; gx.forEach(({ g, x, n }) => { el(s, "text", { x: x + (n * cw) / 2, y: 16, "text-anchor": "middle", class: "grph" }, NARROW ? g.name.replace("Categories", "Cat.") : g.name);
+    el(s, "line", { x1: x + 2, x2: x + n * cw - 2, y1: 22, y2: 22, stroke: css("line") });
+    g.cols.filter(([k]) => cols.some((c) => c.k === k)).forEach(([k, l], i) => { colX[k] = x + i * cw;
+      el(s, "text", { x: x + i * cw + cw / 2 + 4, y: top - 8, class: "colh", transform: `rotate(-50 ${x + i * cw + cw / 2 + 4} ${top - 8})` }, l); }); });
+  el(s, "text", { x: W - 4, y: top - 8, "text-anchor": "end", class: "note-t" }, "mean");
+  ms.forEach((m, r) => { const y = top + r * rh;
+    el(s, "text", { x: L - 10, y: y + rh / 2 + 4, "text-anchor": "end", class: "lbl" }, m.short);
+    cols.forEach((c) => { const v = loss(m, c), cx = colX[c.k];
+      if (v == null) { el(s, "text", { x: cx + cw / 2, y: y + rh / 2 + 4, "text-anchor": "middle", class: "tick" }, "·"); return; }
+      const tie = v < 1, a = tie ? 0.06 : 0.12 + 0.78 * Math.min(1, v / maxL);
+      const cell = el(s, "rect", { x: cx + 1, y: y + 1, width: cw - 2, height: rh - 2, rx: 3, fill: "#D55E00", "fill-opacity": a, ...(v === 0 ? { stroke: css("fg"), "stroke-width": 1.5 } : {}) });
+      tip(cell, `${m.name} · ${c.g}, ${c.l}: ${fmt(metric, value(m.id, c.k, metric))}, ${v === 0 ? "the best" : v.toFixed(1) + " points behind the best (" + fmt(metric, best[c.k]) + ")"}`);
+      el(s, "text", { x: cx + cw / 2, y: y + rh / 2 + 4, "text-anchor": "middle", class: "val", fill: a > 0.55 ? "#fff" : css("fg") }, v === 0 ? "0" : (NARROW ? v.toFixed(0) : "−" + v.toFixed(1))); });
+    el(s, "text", { x: W - 4, y: y + rh / 2 + 4, "text-anchor": "end", class: "val" }, "−" + avg(m).toFixed(1)); });
+  const lg = document.getElementById("leg-" + id); lg.innerHTML = "";
+  lg.insertAdjacentHTML("beforeend", `<span>Points behind the best model of each combination${lower ? " (lower is better)" : ""}. Outlined 0: the best. The darker, the bigger the loss; under 1 point (the noise) stays pale: a tie. · not run. Rows sorted by mean loss.</span>`);
+}
+function podiums() {
+  lines("lines-dec", SIM_DEC, "acc", true, false); lines("lines-all", SIM_ALL, "acc", false, true);
+  gap("gap-dec", SIM_DEC, "acc", true, false); gap("gap-all", SIM_ALL, "acc", false, false);
+  lossmap("loss-dec", SIM_DEC, "acc", true, false); lossmap("loss-all", SIM_ALL, "acc", false, false);
+  podium("acc-all", GATE_ALL, "acc", false, false); podium("acc-dec", GATE_DEC, "acc", true, false);
+  podium("nam-all", NAM_ALL, "nam", false, false); podium("nam-dec", NAM_DEC, "nam", true, false);
+  podium("far-all", GATE_ALL, "far", false, true); podium("far-dec", GATE_DEC, "far", true, true);
+  podium("frr-all", GATE_ALL, "frr", false, true); podium("frr-dec", GATE_DEC, "frr", true, true);
+}
+document.getElementById("costly").checked = COSTLY_IN;
+document.getElementById("costly").onchange = (e) => { COSTLY_IN = e.target.checked; try { localStorage.setItem("p3-costly", COSTLY_IN ? "1" : "0"); } catch (x) {} podiums(); };
+document.getElementById("complete").checked = COMPLETE;
+document.getElementById("complete").onchange = (e) => { COMPLETE = e.target.checked; try { localStorage.setItem("p3-complete", COMPLETE ? "1" : "0"); } catch (x) {} podiums(); };
+podiums();
+drawCal(); drawLLM();
+</script></body></html>

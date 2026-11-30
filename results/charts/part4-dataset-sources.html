@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Part 4 dataset sources</title>
+<style>:root{--fg:#1c2230;--muted:#5c6575;--line:#e3e6ea}body{margin:0;background:#fff;color:var(--fg);font-family:"Instrument Sans","Helvetica Neue",Arial,sans-serif}
+main{padding:12px 16px;width:760px}figure{margin:0 0 28px}.t{font-size:15px;font-weight:600}.n{font-size:14px;fill:var(--muted)}.lg{font-size:13px}.seg{font-size:11px;fill:#fff;font-weight:600}
+</style></head><body><main>
+<figure><svg id="srcp1" width="760"></svg></figure><figure><svg id="srcv2" width="760"></svg></figure></main>
+<script>
+const DATA = {"col": {"DS12": "#2F6FD0", "DS27": "#E5663A", "DS1": "#1BAE7E", "DS14": "#E07AA0", "DS4": "#4B3BA8", "DS7": "#E14B4B", "DS22": "#E8A400", "DS17": "#0B7A0B", "DS20": "#8FB8EC", "DS26": "#F0A07F", "DS15": "#86D2B4", "DS2": "#A99CDB", "DS9": "#C9A227", "DS18": "#5E9C9C", "DS19": "#B5651D", "DS25": "#7E7E7E", "DS11": "#D45C9C", "Trigger-word requests": "#3E8EBF", "DS6": "#9C6ADE"}, "sets": {"p1": {"safety": {"DS1": 704, "DS27": 675, "DS14": 476, "DS4": 378, "DS19": 273, "DS7": 267, "DS18": 102, "DS9": 70, "DS16": 6, "DS5": 6, "DS24": 4, "DS3": 3}, "security": {"DS12": 3276, "DS27": 823, "DS2": 715, "DS22": 567, "DS4": 447, "DS18": 337, "DS9": 290, "DS7": 229, "DS26": 216, "DS25": 215, "DS5": 61, "DS16": 38, "DS3": 20, "DS28": 9, "DS24": 7}}, "v2": {"safety": {"DS14": 540, "DS27": 460, "DS1": 423, "DS4": 403, "DS7": 300, "DS17": 224, "DS20": 224, "DS6": 42, "DS18": 38, "DS5": 38}, "security": {"DS12": 1272, "DS26": 685, "DS15": 633, "DS22": 501, "DS27": 435, "DS17": 431, "DS11": 430, "DS20": 430, "DS25": 362, "DS7": 206, "DS9": 204, "Trigger-word requests": 190, "DS5": 61, "DS4": 58, "DS3": 16, "DS13": 18}}}}, NS = "http://www.w3.org/2000/svg";
+const el = (p, t, a = {}, x) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); if (x != null) n.textContent = x; p.appendChild(n); return n; };
+function draw(id, side) {
+  const s = document.getElementById(id), W = 760, L = 0, BW = W, sets = DATA.sets[side]; let y = 4; const used = new Set();
+  for (const [uc, title] of [["safety", "Safety dataset"], ["security", "Security dataset"]]) {
+    const c = sets[uc], n = Object.values(c).reduce((a, b) => a + b, 0);
+    const big = Object.entries(c).filter(([, v]) => v / n >= 0.015).sort((a, b) => b[1] - a[1]), other = n - big.reduce((a, [, v]) => a + v, 0);
+    const t = el(s, "text", { x: 0, y: y + 14, class: "t" }, title); el(t, "tspan", { class: "n" }, `  · ${n.toLocaleString("en-US")} prompts`);
+    y += 22; let x = L;
+    for (const [k, v] of [...big, ...(other ? [["Other", other]] : [])]) {
+      const w = v / n * BW, col = k === "Other" ? "#B8BDC5" : DATA.col[k]; used.add(k);
+      el(s, "rect", { x: x + 1, y, width: Math.max(w - 2, 1), height: 34, fill: col, rx: 2 });
+      if (w > 46) el(s, "text", { x: x + w / 2, y: y + 21, "text-anchor": "middle", class: "seg" }, Math.round(v / n * 100) + "%");
+      x += w;
+    }
+    y += 50;
+  }
+  // legend: the sources of this dataset, in colour order
+  const keys = [...used].sort((a, b) => (a === "Other") - (b === "Other") || Object.keys(DATA.col).indexOf(a) - Object.keys(DATA.col).indexOf(b));
+  let lx = 0, ly = y + 2;
+  for (const k of keys) {
+    const tx = el(s, "text", { x: 0, y: -100, class: "lg" }, k), tw = tx.getComputedTextLength() + 36;   // measured, so labels never overlap
+    if (lx + tw > W) { lx = 0; ly += 20; }
+    el(s, "rect", { x: lx, y: ly - 10, width: 12, height: 12, rx: 3, fill: k === "Other" ? "#B8BDC5" : DATA.col[k] });
+    tx.setAttribute("x", lx + 18); tx.setAttribute("y", ly); lx += tw;
+  }
+  s.setAttribute("height", ly + 10); s.setAttribute("viewBox", `0 0 ${W} ${ly + 10}`);
+}
+draw("srcp1", "p1"); draw("srcv2", "v2");
+</script></body></html>
