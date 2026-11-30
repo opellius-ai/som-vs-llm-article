@@ -10,8 +10,8 @@ This repository will be refreshed with more material and new results whenever ne
 |---|---|---|
 | 1 of 4 | Who gatekeeps best: System One, LLM or specialized models? | [LinkedIn](https://www.linkedin.com/pulse/system-one-models-vs-llms-four-part-safety-security-jihane-el-gasmi-issbe/) |
 | 2 of 4 | Seven LLM-based decision models against the LLM they're built on | [LinkedIn](https://www.linkedin.com/pulse/system-one-models-vs-llms-when-llm-becomes-decision-model-el-gasmi-ebmie/) |
-| 3 of 4 | The wording, reasoning and temperature: what moves decision models and LLMs | [Medium](https://medium.com/@opelliusai/system-one-models-vs-llms-when-the-wording-changes-the-answer-7937974d83d4) |
-| 4 of 4 | From a fair benchmark to a working agent | coming |
+| 3 of 4 | The wording, reasoning and temperature: what moves decision models and LLMs | [LinkedIn](www.linkedin.com/pulse/system-one-models-vs-llms-when-wording-changes-answer-jihane-el-gasmi-ovthe) |
+| 4 of 4 | From a fair benchmark to a working agent | [LinkedIn](https://www.linkedin.com/pulse/system-one-models-vs-llms-from-fair-benchmark-working-jihane-el-gasmi-pis2e/) | |
 
 ## What is here
 
