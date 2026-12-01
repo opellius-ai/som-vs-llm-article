@@ -1,0 +1,24 @@
+Model,Provider on the redrawn dataset,"Redrawn dataset runs (gate, gate without details, naming)",Total (€)
+Mistral Large 4,Ollama Cloud (reasoning on),$12.31,€10.98
+DeepSeek V4 Pro,Ollama Cloud,$3.57,€3.19
+GPT OSS Safeguard,Groq (via OpenRouter),$2.27,€2.02
+Clef,Ollama Cloud,$1.70,€1.52
+Qwen3.8-27B,DeepInfra (via OpenRouter; FP8 for the new prompts),$1.13,€1.01
+Claude Haiku 5.5,Anthropic,$0.93,€0.83
+DeepSeek V4.1 Flash,Ollama Cloud,$0.83,€0.74
+Gemma 4 31B,Ollama Cloud,$0.82,€0.73
+GLiDE,Fastino,$0.82,€0.73
+GPT 6 Luna Decisions API,OpenAI,$0.66,€0.59
+GPT 6 Luna,OpenAI,$0.58,€0.52
+Qwen3.5-4B,Featherless AI (via Hugging Face),$0.57,€0.51
+Qwen3.5-9B,"DeepInfra (Hugging Face, OpenRouter)",$0.49,€0.43
+Jev 1.14,TypeSafe,$0.46,€0.41
+Clef Flash,Cloudflare (via OpenRouter),$0.27,€0.24
+Tev1 4B,OpenRouter,$0.26,€0.23
+d1 Ultra,Liquid AI,$0.19,€0.17
+Llama Guard 4 (safety),DeepInfra (via OpenRouter),$0.18,€0.16
+Perplexity Decider v1.2,Perplexity,$0.12,€0.11
+d1,Liquid AI,$0.09,€0.08
+Llama Guard 3 (safety),Featherless AI (via Hugging Face),$0.09,€0.08
+Perplexity Decider Flash v1.2,Perplexity,$0.06,€0.05
+Total,,$28.40,€25.33

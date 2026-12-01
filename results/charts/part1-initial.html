@@ -283,8 +283,8 @@ function ringKey(s, L, H, bw, rad, sizes) {
 // 1. accuracy vs cost, size = speed
 (() => {
   const W = 900, H = 520, HA = 520 + 112 + 26, L = 56, R = 20, T = 16, B = 46, s = svgOf("c1", W, HA);
-  const xa = Math.log10(0.0018), xb = Math.log10(0.4), X = (v) => L + (Math.log10(v) - xa) / (xb - xa) * (W - L - R), ya = 72, yb = 91, Y = (v) => T + (1 - (v - ya) / (yb - ya)) * (H - T - B);
-  axes(s, { L, R, T, B, W, H, X, Y, xt: [0.003, 0.01, 0.03, 0.1, 0.3], yt: [72, 76, 80, 84, 88], xf: (v) => `$${v}`, yf: (v) => `${v}%`, xl: "Cost per 1,000 requests, gate (log scale: each gridline about ×3) →", yl: "Gate accuracy, average of the two use cases →" });
+  const xa = Math.log10(0.0018), xb = Math.log10(0.4), X = (v) => L + (Math.log10(v) - xa) / (xb - xa) * (W - L - R), ya = 72, yb = 94, Y = (v) => T + (1 - (v - ya) / (yb - ya)) * (H - T - B);   // 1 Dec 2026: top raised, the corrected labels put the leaders at 92.5%
+  axes(s, { L, R, T, B, W, H, X, Y, xt: [0.003, 0.01, 0.03, 0.1, 0.3], yt: [72, 76, 80, 84, 88, 92], xf: (v) => `$${v}`, yf: (v) => `${v}%`, xl: "Cost per 1,000 requests, gate (log scale: each gridline about ×3) →", yl: "Gate accuracy, average of the two use cases →" });
   const rad = (lat) => (lat ? Math.max(5, 22 * Math.sqrt(143 / lat)) : 6);
   const pts = M.map((m) => ({ m, x: X(m.cost), y: Y(m.gate), r: rad(m.lat) }));
   const tip = (m) => [m.name, `Gate accuracy: ${m.gate}%`, `Cost per 1,000 requests: ${usd(m.cost)}`, `Median latency: ${m.lat ? m.lat + " ms" + (m.latPart ? " (safety only)" : "") : "pending"}`].join("\n");

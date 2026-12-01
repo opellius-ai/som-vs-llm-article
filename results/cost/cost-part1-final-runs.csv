@@ -1,0 +1,24 @@
+Model,Provider,Accuracy runs,Latency runs,Input,Output,Total ($),Total (€)
+Mistral Large 4,Mistral AI,$8.93,$0.57,$8.67,$0.84,$9.51,€8.48
+DeepSeek V4 Pro,DeepSeek,$8.53,$0.54,$8.40,$0.67,$9.07,€8.08
+GPT OSS Safeguard 20B,Groq (via OpenRouter),$2.59,$0.16,$0.61,$2.14,$2.75,€2.45
+Clef,Cloudflare (via OpenRouter),$2.04,$0.13,$2.17,$0.00,$2.17,€1.93
+DeepSeek V4.1 Flash,DeepSeek,$1.96,$0.12,$1.91,$0.18,$2.09,€1.86
+Qwen3.8-27B,DeepInfra (via OpenRouter),$1.81,$0.11,$1.38,$0.54,$1.92,€1.71
+Claude Haiku 5.5,Anthropic,$1.11,$0.07,$1.01,$0.18,$1.18,€1.05
+Gemma 4 31B,Ollama Cloud,$0.99,$0.06,$0.97,$0.08,$1.05,€0.94
+GLiDE,Fastino,$0.98,$0.06,$1.05,$0.00,$1.05,€0.93
+GPT 6 Luna,OpenAI,$0.70,$0.04,$0.63,$0.11,$0.74,€0.66
+GPT 6 Luna Decisions API,OpenAI,$0.69,$0.04,$0.73,$0.00,$0.73,€0.65
+Qwen3.5-4B,Featherless AI (via Hugging Face),$0.69,$0.04,$0.69,$0.04,$0.73,€0.65
+Qwen3.5-9B,DeepInfra (via Hugging Face),$0.68,$0.04,$0.69,$0.03,$0.72,€0.64
+Jev 1.14,TypeSafe,$0.55,$0.03,$0.59,$0.00,$0.59,€0.53
+Clef Flash,Cloudflare (via OpenRouter),$0.32,$0.02,$0.34,$0.00,$0.34,€0.31
+Tev1 4B,OpenRouter,$0.32,$0.02,$0.34,$0.00,$0.34,€0.30
+d1 Ultra,Liquid AI,$0.23,$0.01,$0.25,$0.00,$0.25,€0.22
+Llama Guard 3 8B,Featherless AI (via Hugging Face),$0.21,$0.02,$0.23,$0.01,$0.23,€0.21
+Llama Guard 4 12B,DeepInfra (via OpenRouter),$0.19,$0.02,$0.21,$0.00,$0.21,€0.19
+Perplexity Decider v1.2,Perplexity,$0.14,$0.01,$0.15,$0.00,$0.15,€0.14
+d1,Liquid AI,$0.11,$0.01,$0.12,$0.00,$0.12,€0.11
+Perplexity Decider Flash v1.2,Perplexity,$0.07,$0.00,$0.08,$0.00,$0.08,€0.07
+Total,,$33.85,$2.16,$31.20,$4.80,$36.01,€32.11
